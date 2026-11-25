@@ -3,7 +3,7 @@ import {
   LocalNotifications,
   type LocalNotificationSchema,
 } from '@capacitor/local-notifications';
-import { nextOccurrence } from './jalali';
+import { jalaliToDate, toJalali } from './jalali';
 import type { ReminderSettings } from './settings';
 
 export const isNative = Capacitor.isNativePlatform();
@@ -17,6 +17,7 @@ export interface Birthday {
   month: number;
   day: number;
   note?: string;
+  reminder?: ReminderSettings;
 }
 
 const CHANNEL_ID = 'birthdays';
@@ -38,7 +39,7 @@ function notificationId(birthdayId: string, offset: number): number {
   for (let i = 0; i < key.length; i++) {
     hash = (hash * 31 + key.charCodeAt(i)) | 0;
   }
-  return Math.abs(hash) % MAX_ID;
+  return Math.abs(hash) % (MAX_ID / 2);
 }
 
 /** Android notification channel — created once, safe to call repeatedly. */
@@ -109,7 +110,8 @@ export async function cancelAllNotifications(): Promise<void> {
   try {
     const pending = await LocalNotifications.getPending();
     if (pending.notifications.length) {
-      await LocalNotifications.cancel({ notifications: pending.notifications.map((n) => ({ id: n.id })) });
+      const birthdays = pending.notifications.filter((n) => n.extra?.kind === 'birthday' || (n.extra?.birthdayId && !n.extra?.kind));
+      if (birthdays.length) await LocalNotifications.cancel({ notifications: birthdays.map((n) => ({ id: n.id })) });
     }
   } catch {
     /* nothing scheduled */
@@ -117,33 +119,40 @@ export async function cancelAllNotifications(): Promise<void> {
 }
 
 /**
- * (Re)build every scheduled birthday reminder from the user's settings.
- * Uses a yearly repeating schedule so reminders keep firing even if the app
- * is not opened again.
+ * Rebuild birthday reminders for the next five Jalali calendar years.
  */
-export async function syncScheduledNotifications(
+let birthdayQueue: Promise<{ scheduled: number }> = Promise.resolve({ scheduled: 0 });
+
+export function syncScheduledNotifications(
   birthdays: Birthday[],
   settings: ReminderSettings
 ): Promise<{ scheduled: number }> {
+  birthdayQueue = birthdayQueue.catch(() => ({ scheduled: 0 })).then(() => scheduleBirthdays(birthdays, settings));
+  return birthdayQueue;
+}
+
+async function scheduleBirthdays(birthdays: Birthday[], settings: ReminderSettings): Promise<{ scheduled: number }> {
   if (!isNative) return { scheduled: 0 };
 
   await ensureChannel();
   await cancelAllNotifications();
 
-  if (!settings.enabled || birthdays.length === 0) return { scheduled: 0 };
+  if (birthdays.length === 0) return { scheduled: 0 };
 
   const notifications: LocalNotificationSchema[] = [];
   const seen = new Set<number>();
 
   for (const b of birthdays) {
-    const occurrence = nextOccurrence(b.month, b.day);
-
-    for (const offset of settings.daysBefore) {
-      const when = new Date(occurrence);
+    const reminder = b.reminder ?? settings;
+    if (!reminder.enabled) continue;
+    for (const offset of reminder.daysBefore) {
+      for (let year = toJalali(new Date()).year; year <= toJalali(new Date()).year + 4; year++) {
+      const when = jalaliToDate(year, b.month, b.day);
       when.setDate(when.getDate() - offset);
-      when.setHours(settings.hour, settings.minute, 0, 0);
+      when.setHours(reminder.hour, reminder.minute, 0, 0);
+      if (when.getTime() <= Date.now()) continue;
 
-      const id = notificationId(b.id, offset);
+      const id = notificationId(`${b.id}:${year}`, offset);
       if (seen.has(id)) continue;
       seen.add(id);
 
@@ -162,18 +171,10 @@ export async function syncScheduledNotifications(
         title,
         body,
         ...(isAndroid ? { channelId: CHANNEL_ID, smallIcon: 'ic_stat_birthday' } : {}),
-        schedule: {
-          on: {
-            month: when.getMonth() + 1,
-            day: when.getDate(),
-            hour: when.getHours(),
-            minute: when.getMinutes(),
-          },
-          every: 'year' as const,
-          allowWhileIdle: true,
-        },
-        extra: { birthdayId: b.id, name: b.name, offset, when: when.getTime() },
+        schedule: { at: when, allowWhileIdle: true },
+        extra: { kind: 'birthday', birthdayId: b.id, name: b.name, offset, when: when.getTime() },
       });
+      }
     }
   }
 
@@ -181,9 +182,11 @@ export async function syncScheduledNotifications(
 
   // Keep the soonest reminders so iOS never has to drop them for us.
   notifications.sort((a, b) => Number(a.extra?.when ?? 0) - Number(b.extra?.when ?? 0));
-  const pending = notifications.slice(0, MAX_PENDING);
-
   try {
+    const existing = await LocalNotifications.getPending();
+    const available = isAndroid ? MAX_PENDING : Math.max(0, MAX_PENDING - existing.notifications.length);
+    const pending = notifications.slice(0, available);
+    if (!pending.length) return { scheduled: 0 };
     await LocalNotifications.schedule({ notifications: pending });
     return { scheduled: pending.length };
   } catch {

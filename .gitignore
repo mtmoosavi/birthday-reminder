@@ -21,6 +21,7 @@ android/app/src/main/assets/capacitor.plugins.json
 # secrets — never commit signing material
 *.jks
 *.keystore
+keystore/access-code-private.pem
 keystore.properties
 *.idsig
 .env

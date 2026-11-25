@@ -1,0 +1,75 @@
+export type Language = 'fa' | 'en';
+const key = 'birthday-reminder-language';
+const english: Record<string, string> = {
+  'شنبه': 'Saturday', 'یکشنبه': 'Sunday', 'دوشنبه': 'Monday', 'سه‌شنبه': 'Tuesday', 'چهارشنبه': 'Wednesday', 'پنجشنبه': 'Thursday', 'جمعه': 'Friday',
+  'صبح': 'Dawn', 'ظهر': 'Noon', 'عصر': 'Afternoon', 'مغرب': 'Sunset', 'عشا': 'Night', 'هفته': 'Week', 'ماه': 'Month', 'سال': 'Year', 'انتخاب سال': 'Choose year', 'انتخاب ماه': 'Choose month', 'انتخاب روز': 'Choose day', 'امروز!': 'Today!', 'فردا': 'Tomorrow', 'روز تولد': 'Birthday',
+  'خوانده شده': 'Completed', 'قضا خوانده شد': 'Made up', 'ثبت نشده': 'Not recorded', 'قضا': 'Missed', 'سر زدن': 'Visit', 'تماس': 'Call', '• یادآوری فعال': '• Reminder on',
+  'این عادت و تاریخچه آن حذف شود؟': 'Delete this habit and its history?', 'این کار حذف شود؟': 'Delete this task?', 'این لیست حذف شود؟': 'Delete this list?',
+  'ساله شد!': 'years old!', 'روز دیگر': 'days left', 'روز قبل': 'days before', 'زیرکار': 'subtasks',
+  'ثبت ایده‌ها و یادداشت‌های روزانه': 'Capture ideas and daily notes', 'کارها و زیرکارهای روزانه': 'Daily tasks and subtasks', 'هدف روزانه، پیگیری و یادآوری': 'Daily goals, tracking and reminders', 'چک‌لیست‌های قابل استفاده دوباره': 'Reusable checklists',
+  '۲۹٬۰۰۰ تومان': '29,000 tomans', '۱۰۰٬۰۰۰ تومان': '100,000 tomans',
+  'در حال ارتباط با فروشگاه...': 'Connecting to the store...', 'خرید با موفقیت ثبت شد.': 'Purchase completed.', 'اتصال به فروشگاه یا تکمیل خرید ممکن نشد. دوباره تلاش کنید.': 'Could not complete the purchase. Try again.', 'در حال بررسی خریدها...': 'Checking purchases...', 'خریدها بررسی شدند.': 'Purchases checked.', 'بازیابی خرید ممکن نشد. اتصال فروشگاه را بررسی کنید.': 'Could not restore purchases. Check the store connection.', 'کد دسترسی فعال شد.': 'Access code activated.', 'کد دسترسی معتبر نیست یا منقضی شده است.': 'Access code is invalid or expired.',
+  'این یادداشت حذف شود؟': 'Delete this note?', 'حذف برجستگی': 'Remove highlight', 'برجسته کردن': 'Highlight', '(اختیاری)': '(optional)',
+  'ساعت معتبری انتخاب کنید.': 'Choose a valid time.', 'زمان یادآوری باید در آینده باشد.': 'The reminder must be in the future.', 'ذخیره رویداد ممکن نشد.': 'Could not save the event.',
+  'برای تکرار روزانه، اولین زمان پیش رو را انتخاب کنید.': 'Choose the next available time for a daily reminder.', 'برای تکرار هفتگی، اولین روز پیش رو را انتخاب کنید.': 'Choose the next available day for a weekly reminder.',
+  'فایل پشتیبان ذخیره شد.': 'Backup saved.', 'دانلود فایل پشتیبان آغاز شد؛ ذخیره شدن آن را بررسی کنید.': 'Backup download started; check that it was saved.', 'ذخیره فایل پشتیبان ممکن نشد.': 'Could not save the backup.', 'فایل خوانده نشد یا پشتیبان معتبر برنامه نیست.': 'The file could not be read or is not a valid backup.', 'بازیابی کامل نشد؛ فضای ذخیره‌سازی و فایل را بررسی کنید.': 'Restore failed; check the file and available storage.',
+  'حجم فایل زیاد است؛ فایل کوچک‌تری انتخاب کنید.': 'The file is too large; choose a smaller file.', 'لطفاً یک تصویر انتخاب کنید.': 'Choose an image.', 'حجم تصویر باید کمتر از ۷۰۰ کیلوبایت باشد.': 'The image must be smaller than 700 KB.', 'خواندن تصویر ممکن نشد.': 'Could not read the image.', 'ضبط صدا در این دستگاه در دسترس نیست.': 'Audio recording is unavailable on this device.', 'فایل صدا زیاد است؛ ضبط کوتاه‌تری انجام دهید.': 'The recording is too large; make a shorter recording.', 'خواندن فایل صدا ممکن نشد.': 'Could not read the audio file.', 'برای پایان ضبط، دوباره دکمه را بزنید.': 'Tap again to stop recording.', 'دسترسی به میکروفون ممکن نشد.': 'Could not access the microphone.', 'تبدیل گفتار به متن در این دستگاه در دسترس نیست.': 'Speech transcription is unavailable on this device.', 'تبدیل گفتار به متن ممکن نشد.': 'Could not transcribe speech.', 'در حال گوش دادن؛ برای پایان دوباره بزنید.': 'Listening; tap again to stop.', 'خواندن متن تصویر در این دستگاه در دسترس نیست.': 'Image text recognition is unavailable on this device.', 'متن به یادداشت اضافه شد.': 'Text added to the note.', 'متنی در تصویر پیدا نشد.': 'No text found in the image.', 'خواندن متن تصویر ممکن نشد.': 'Could not read text from the image.',
+  'باز کردن شماره‌گیر ممکن نشد.': 'Could not open the dialer.', 'انتخاب مخاطب در این دستگاه در دسترس نیست؛ اطلاعات را دستی وارد کنید.': 'Contacts are unavailable on this device; enter the details manually.',
+  '🔥 نوشیدن آب · ۲ / ۸': '🔥 Drink water · 2 / 8', '🔥 مطالعه · ۱ / ۱': '🔥 Read · 1 / 1', '□ لیست خرید': '□ Shopping list', '□ خرید هدیه تولد': '□ Buy a birthday gift', '□ وسایل سفر': '□ Travel supplies', '□ تماس با مادربزرگ': '□ Call grandma',
+  'پایان ضبط': 'Stop recording', 'ضبط صدا': 'Record audio', 'پایان گفتار': 'Stop dictation', 'گفتار به متن': 'Speech to text', 'حذف تورفتگی': 'Decrease indent', 'افزودن تورفتگی': 'Increase indent', 'حالت روز': 'Light mode', 'حالت شب': 'Dark mode',
+  'اجازه اعلان رد شده است': 'Notification permission denied', 'اجازه اعلان داده نشده': 'Notification permission not granted', 'برای دریافت یادآورها، از تنظیمات گوشی > برنامه‌ها > یادآور تولد، اجازه اعلان را فعال کنید.': 'To receive reminders, enable notifications in your phone settings.', 'برای اینکه یادآورها به گوشی شما ارسال شوند، اجازه اعلان لازم است.': 'Notification permission is needed to send reminders.', 'هنوز تولدی ذخیره نشده است.': 'No birthdays saved yet.',
+  'یادآور تولد': 'Birthday Reminder', 'هیچ روز خاصی را از دست نده': 'Never miss a special day',
+  'تنظیمات': 'Settings', 'بازگشت': 'Back', 'بازگشت به صفحه': 'Back to page', 'بستن': 'Close',
+  'تولدها': 'Birthdays', 'یادی از دیگران': 'Keep in touch', 'نماز': 'Prayers', 'صفحات بیشتر': 'More pages', 'تقویم': 'Calendar', 'یادداشت‌ها': 'Notes', 'کارها': 'Tasks', 'عادت‌ها': 'Habits', 'لیست‌ها': 'Lists',
+  'افزودن تولد': 'Add birthday', 'تولد جدید': 'New birthday', 'ذخیره تولد': 'Save birthday', 'هنوز تولدی ثبت نشده': 'No birthdays yet', 'اولین تولد را اضافه کنید و جشن بگیرید!': 'Add your first birthday and celebrate!',
+  'نام': 'Name', 'تاریخ تولد (شمسی)': 'Birthday (Persian calendar)', 'یادداشت (اختیاری)': 'Note (optional)', 'زمان‌های یادآوری': 'Reminder times', 'ساعت اعلان': 'Notification time',
+  'آزمایش اعلان': 'Test notification', 'ارسال اعلان آزمایشی': 'Send test notification', 'مدیریت یادآورها و اعلان‌ها': 'Manage reminders and notifications', 'داده‌ها': 'Data', 'حذف همه تولدها': 'Delete all birthdays', 'بله، حذف کن': 'Yes, delete', 'انصراف': 'Cancel',
+  'پشتیبان و بازیابی': 'Backup and restore', 'ساخت پشتیبان': 'Create backup', 'انتخاب پشتیبان': 'Choose backup', 'بازیابی و جایگزینی': 'Restore and replace', 'فایل معتبر است': 'Backup file is valid', 'تاریخ پشتیبان:': 'Backup date:', 'آخرین پشتیبان ذخیره‌شده:': 'Last saved backup:',
+  'یک فایل از اطلاعات برنامه بساز و در جای امن نگه دار. این فایل شامل یادداشت‌ها و پیوست‌های آن‌هاست و رمزگذاری نشده است.': 'Create a backup and keep it somewhere safe. It includes notes and attachments and is not encrypted.',
+  'برای نگهداری در Google Drive، هنگام انتخاب محل ذخیره، گوگل درایو را انتخاب کن. پشتیبان‌گیری خودکار نیست.': 'To save to Google Drive, choose it in the file picker. Backups are not automatic.',
+  'بازیابی، اطلاعات فعلی را با اطلاعات این فایل جایگزین می‌کند. خریدها و کدهای دسترسی در فایل قرار نمی‌گیرند.': 'Restoring replaces current data with this backup. Purchases and access codes are not included.',
+  'یک اعلان آزمایشی بفرست تا مطمئن شوی اعلان‌ها روی گوشی کار می‌کنند.': 'Send a test notification to check your phone.',
+  'اعلان آزمایشی ارسال شد. اگر آن را نمی‌بینید، تنظیمات اعلان گوشی را بررسی کنید.': 'Test notification sent. Check your phone settings if you cannot see it.',
+  'ارسال اعلان ناموفق بود. لطفاً اجازه اعلان را فعال کنید.': 'Could not send the test notification. Enable notifications and try again.',
+  'اعلان‌ها فعال است — یادآورها به گوشی شما ارسال می‌شوند.': 'Notifications are enabled.', 'فعال‌سازی اعلان‌ها': 'Enable notifications',
+  'بخش‌های برنامه': 'App pages', 'ترتیب صفحه‌ها': 'Page order', 'صفحه آغازین': 'Start page', 'انجام شد': 'Done', 'برنامه با اولین صفحه این فهرست باز می‌شود.': 'The app opens on the first page in this list.',
+  'روزهای مهم و برنامه‌های شما': 'Your important days and plans', 'این هفته': 'This week', 'بازه قبلی': 'Previous period', 'بازه بعدی': 'Next period', 'برنامه‌های': 'Events for', 'برای این روز برنامه‌ای ثبت نشده است.': 'No events for this day.', 'رویداد': 'Event', 'رویداد تقویم': 'Calendar event', 'عنوان رویداد': 'Event title', 'یادآوری در زمان رویداد': 'Remind me at the event time',
+  'افزودن': 'Add', 'ذخیره': 'Save', 'ساعت': 'Time', 'روز': 'Day', 'تکرار': 'Repeat', 'بدون تکرار': 'Does not repeat', 'هر روز': 'Every day', 'هر هفته': 'Every week', 'هر دو هفته': 'Every two weeks', 'هر ماه': 'Every month', 'هر سه ماه': 'Every three months',
+  'تنظیم یادآوری': 'Set reminder', 'بستن یادآوری': 'Close reminder', 'ثبت یادآوری': 'Set reminder', 'حذف یادآوری': 'Remove reminder', 'ماه قبل': 'Previous month', 'ماه بعد': 'Next month', 'یادآوری': 'Reminder',
+  'فکرهای کوچک، برای روزهای بعد': 'Little thoughts for later', 'هنوز یادداشتی اضافه نشده است.': 'No notes yet.', 'افزودن یادداشت': 'Add note', 'جست‌وجو': 'Search', 'جست‌وجو در یادداشت‌ها': 'Search notes', 'ذخیره یادداشت': 'Save note', 'عنوان': 'Title', 'متن یادداشت': 'Note text', 'یادداشت...': 'Note...',
+  'افزودن مورد فهرست': 'Add checklist item', 'افزودن تصویر': 'Add image', 'نقاشی': 'Draw', 'صفحه نقاشی': 'Drawing canvas', 'افزودن نقاشی': 'Add drawing', 'تصویر یادداشت': 'Note image', 'خواندن متن تصویر': 'Extract image text', 'حذف پیوست': 'Remove attachment', 'متن مورد': 'Item text', 'مورد فهرست': 'List item', 'انجام مورد': 'Complete item', 'حذف مورد': 'Delete item', 'بازنشانی انتخاب‌ها': 'Reset checkboxes',
+  'گزینه‌های یادداشت': 'Note options', 'رنگ یادداشت': 'Note color', 'حذف یادداشت': 'Delete note', 'پیش‌نمایش': 'Preview', 'پیش‌نمایش صفحه': 'Page preview',
+  'قدم‌های کوچک برای کارهای پیش رو': 'Small steps for the tasks ahead', 'هنوز کاری اضافه نشده است.': 'No tasks yet.', 'افزودن کار': 'Add task', 'ذخیره کار': 'Save task', 'عنوان کار': 'Task title', 'توضیحات': 'Description', 'توضیحات...': 'Description...', 'زیرکارها': 'Subtasks', 'عنوان زیرکار': 'Subtask title', 'انجام زیرکار': 'Complete subtask', 'حذف زیرکار': 'Delete subtask', '＋ افزودن زیرکار': '＋ Add subtask',
+  'هر روز، یک قدم کوچک': 'One small step every day', 'هنوز عادتی اضافه نشده است.': 'No habits yet.', 'افزودن عادت': 'Add habit', 'ذخیره عادت': 'Save habit', 'نام عادت': 'Habit name', 'زمان عادت': 'Habit time', 'مثلاً نوشیدن آب': 'For example, drink water', 'یادآوری روزانه در این ساعت': 'Remind me daily at this time', 'پیگیری هشت لیوان آب': 'Track eight glasses of water', 'گزینه‌های عادت': 'Habit options', 'ویرایش عادت': 'Edit habit', 'حذف عادت': 'Delete habit', 'برای ویرایش یا حذف، عادت را نگه دارید.': 'Press and hold a habit to edit or delete it.', 'روز پیاپی': 'day streak',
+  'همه‌چیز را یک‌جا مرتب کن': 'Keep everything organized', 'هنوز لیستی اضافه نشده است.': 'No lists yet.', 'افزودن لیست': 'Add list', 'عنوان لیست': 'List title', 'مورد لیست': 'List item', 'افزودن مورد': 'Add item', 'پاک کردن همه علامت‌ها': 'Clear all checkmarks',
+  'صفحه‌های دلخواهت را به برنامه اضافه کن': 'Add the pages you want', 'انتخاب صفحه': 'Choose a page', 'نسخه کامل ✦': 'Full version ✦', 'نسخه کامل فعال است': 'Full version is active', 'فعال': 'Active', 'خرید نسخه کامل ·': 'Buy full version ·', 'بازیابی خرید': 'Restore purchases', 'کد دسترسی دارم': 'I have an access code', 'کد دسترسی': 'Access code', 'فعال‌سازی کد': 'Redeem code', 'باز کردن صفحه برای آزمایش': 'Open page for testing',
+  'دسترسی به همه صفحات پولی و ارتقاهای آینده، با یک پرداخت؛ بدون اشتراک': 'All paid pages and future upgrades, with a one-time payment and no subscription.',
+  'هر روز، فرصتی برای آرامش': 'A moment of peace each day', 'همراه نماز': 'Prayer companion', 'نمازهای امروز': "Today's prayers", 'نمازهای قضا': 'Missed prayers', 'با لمس هر نماز، انجام آن را ثبت کن.': 'Tap each prayer to mark it complete.', 'هر بار که قضایی خواندی، روی آن بزن.': 'Tap when you make up a missed prayer.', 'سبز: کامل · زرد: نماز قضا باقی مانده': 'Green: complete · Yellow: missed prayers remain',
+  'گاهی یک احوال‌پرسی، یک دنیا دلگرمی است': 'A little check-in can mean the world', 'هنوز کسی اضافه نشده': 'No people added yet', 'عزیزانت را اضافه کن تا یادت بمانند': 'Add loved ones to remember to check in', 'افزودن عزیزان': 'Add a person', 'انتخاب از مخاطبین': 'Choose from contacts', 'نام عزیزتان': 'Name', 'شماره تماس': 'Phone number', 'یادآوری هر چند وقت یک‌بار؟': 'How often should we remind you?', 'ذخیره و یادآوری': 'Save reminder',
+  'از': 'of', '· هر': '· Every', '· پیش‌نمایش': '· Preview', 'تکرار از اولین زمان پیش روی انتخاب‌شده شروع می‌شود.': 'Repeats begin at the next selected time.',
+  'اعلان‌ها در نسخه نصب‌شده گوشی فعال می‌شوند.': 'Notifications work in the installed app.', 'ایده برای هدیه': 'Gift idea', 'این هفته در پیش است': 'Coming up this week', 'تعداد روز دلخواه': 'Custom number of days', 'تولد امروز!': 'Birthday today!',
+  'حداقل یک زمان یادآوری انتخاب کنید.': 'Choose at least one reminder time.', 'روزهای خوب': 'Good days', 'زبان / Language': 'Language / زبان', 'عادت': 'Habit', 'فعال‌سازی یادآوری': 'Enable reminder', 'مثلاً: هما ابوالقاسمی': 'For example: Homa', 'مثلاً: کیک شکلاتی دوست دارد': 'For example: likes chocolate cake', 'مورد': 'Item', 'چه چیزی یادت بماند؟': 'What would you like to remember?', 'کتاب و یک شاخه گل': 'A book and a flower', 'یادآور تولد — نسخه ۱.۰.۰': 'Birthday Reminder — version 1.0.0', 'یادآوری تولد': 'Birthday reminder', 'یادآوری روی نسخه نصب‌شده گوشی فعال می‌شود.': 'Reminders work in the installed app.', 'یادآوری‌ها در نسخه نصب‌شده برنامه فعال هستند.': 'Reminders are available in the installed app.',
+  'ش': 'S', 'ی': 'S', 'د': 'M', 'س': 'T', 'چ': 'W', 'پ': 'T', 'ج': 'F',
+};
+
+export function getLanguage(): Language {
+  try { return localStorage.getItem(key) === 'en' ? 'en' : 'fa'; } catch { return 'fa'; }
+}
+
+export function setLanguage(language: Language) {
+  localStorage.setItem(key, language);
+  window.location.reload();
+}
+
+export function digits(value: string | number): string {
+  const text = String(value);
+  return getLanguage() === 'fa' ? text.replace(/[0-9]/g, digit => '۰۱۲۳۴۵۶۷۸۹'[Number(digit)]) : text.replace(/[۰-۹]/g, digit => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(digit)));
+}
+
+export function tr(text: string): string {
+  if (getLanguage() !== 'en') return text;
+  const leading = text.match(/^\s*/)?.[0] || '';
+  const trailing = text.match(/\s*$/)?.[0] || '';
+  const translated = english[text.trim()];
+  return translated ? `${leading}${translated}${trailing}` : text;
+}

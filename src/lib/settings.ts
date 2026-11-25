@@ -1,3 +1,4 @@
+import { readData, writeData } from '@/lib/backupStorage';
 export interface ReminderSettings {
   /** Master switch for birthday reminders */
   enabled: boolean;
@@ -22,7 +23,7 @@ const KEY = 'birthday-reminder-settings';
 
 export function loadSettings(): ReminderSettings {
   try {
-    const raw = localStorage.getItem(KEY);
+    const raw = readData(KEY);
     if (!raw) return DEFAULT_SETTINGS;
     const parsed = JSON.parse(raw);
     return {
@@ -40,7 +41,7 @@ export function loadSettings(): ReminderSettings {
 
 export function saveSettings(settings: ReminderSettings) {
   try {
-    localStorage.setItem(KEY, JSON.stringify(settings));
+    writeData(KEY, JSON.stringify(settings));
   } catch {
     /* storage full / private mode — non-fatal */
   }

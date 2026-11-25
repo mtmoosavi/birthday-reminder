@@ -4,4 +4,5 @@
     <string name="title_activity_main">یادآور تولد</string>
     <string name="package_name">com.mtmoosavi.birthdayreminder</string>
     <string name="custom_url_scheme">com.mtmoosavi.birthdayreminder</string>
+    <string name="drive_backup_work">Google Drive backup</string>
 </resources>

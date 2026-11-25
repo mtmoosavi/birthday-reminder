@@ -1,0 +1,9 @@
+# Backup and restore
+
+On Android, **Google Drive backup** in Settings offers encrypted Drive snapshots, manual and scheduled backups, and restore with a recovery key. See [Drive backup setup and migration](DRIVE_BACKUP_SETUP.md). The separate manual JSON workflow below is still available.
+
+Settings can export and restore a versioned JSON backup of birthdays, reminder settings, theme, navigation order, people, prayer history, notes (including embedded images and audio), tasks, habits, lists, and calendar events. Purchase records and transferable access codes are deliberately excluded; restore purchases with the original store account or re-enter an access code if needed. The JSON file is not encrypted and should be kept somewhere private.
+
+On Android, the system document picker lets the user save or open the file on the device or through an installed document provider such as Google Drive. The user must select Drive and a location in the picker; availability and upload depend on that provider, its account, and network access. This is a manual file backup, not automatic sync, a Google sign-in integration, or a guarantee of offline cloud upload. A successful picker write records the last saved backup time locally. In browsers, export initiates a file download; browser downloads cannot confirm that the file was actually saved.
+
+Restore checks the file format and supported version before presenting a confirmation. It replaces the covered data in a single storage write and preserves unrelated local storage and access codes. If the write fails, the original data stays in place. Native reminders are rescheduled after restore where notification permission and platform limits permit. Test a full export, file selection, restore, attachments, and reminders on each supported Android store build before release.

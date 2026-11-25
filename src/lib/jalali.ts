@@ -1,3 +1,5 @@
+import { digits, getLanguage } from './language';
+
 // Jalali (Shamsi) calendar utilities
 
 const JALALI_MONTHS = [
@@ -98,9 +100,10 @@ function isGregorianLeapYear(year: number): boolean {
 }
 
 export function getMonthName(month: number): string {
-  return JALALI_MONTHS[month - 1] || "";
+  const englishMonths = ['Farvardin', 'Ordibehesht', 'Khordad', 'Tir', 'Mordad', 'Shahrivar', 'Mehr', 'Aban', 'Azar', 'Dey', 'Bahman', 'Esfand'];
+  return (getLanguage() === 'en' ? englishMonths : JALALI_MONTHS)[month - 1] || "";
 }
 
 export function formatJalaliDate(year: number, month: number, day: number): string {
-  return `${day} ${getMonthName(month)} ${year}`;
+  return `${digits(day)} ${getMonthName(month)} ${digits(year)}`;
 }

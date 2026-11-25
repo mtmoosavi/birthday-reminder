@@ -129,7 +129,7 @@ function readToken() {
 
 function newestApk() {
   const dirs = [
-    join(REPO_ROOT, 'android', 'app', 'build', 'outputs', 'apk', 'release'),
+    join(REPO_ROOT, 'android', 'app', 'build', 'outputs', 'apk', 'myket', 'release'),
     join(REPO_ROOT, 'APK builds'),
   ];
   let best = null;
@@ -137,6 +137,7 @@ function newestApk() {
     if (!existsSync(dir)) continue;
     for (const name of readdirSync(dir)) {
       if (!name.toLowerCase().endsWith('.apk')) continue;
+      if (dir.endsWith('APK builds') && !/-myket-release\.apk$/i.test(name)) continue;
       const full = join(dir, name);
       const mtime = statSync(full).mtimeMs;
       if (!best || mtime > best.mtime) best = { full, mtime };

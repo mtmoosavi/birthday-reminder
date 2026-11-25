@@ -1,3 +1,4 @@
+import { readData, writeData } from '@/lib/backupStorage';
 export type ThemeMode = 'light' | 'dark';
 
 const KEY = 'birthday-reminder-theme';
@@ -5,7 +6,7 @@ const KEY = 'birthday-reminder-theme';
 /** Preferred theme, falling back to the OS setting on first launch. */
 export function loadTheme(): ThemeMode {
   try {
-    const stored = localStorage.getItem(KEY);
+    const stored = readData(KEY);
     if (stored === 'light' || stored === 'dark') return stored;
   } catch {
     /* storage unavailable — fall through to system preference */
@@ -18,7 +19,7 @@ export function loadTheme(): ThemeMode {
 
 export function saveTheme(mode: ThemeMode) {
   try {
-    localStorage.setItem(KEY, mode);
+    writeData(KEY, mode);
   } catch {
     /* storage full / private mode — non-fatal */
   }

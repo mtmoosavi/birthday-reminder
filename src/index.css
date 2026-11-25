@@ -4,6 +4,42 @@
 @tailwind components;
 @tailwind utilities;
 
+@media (prefers-reduced-motion: no-preference) {
+  .bounce-button { transition: transform 180ms cubic-bezier(.2, 1.4, .4, 1), background-color 180ms, color 180ms, box-shadow 180ms; }
+  .bounce-button:active { transform: scale(.95); }
+  .detail-enter { animation: detail-enter 240ms ease-out both; }
+}
+@keyframes detail-enter { from { opacity: 0; translate: 0 12px; } to { opacity: 1; translate: 0 0; } }
+
+.water-background { transition: opacity .65s ease; }
+.water-level { position: absolute; bottom: 0; left: 0; width: 100%; transition: height 1.15s cubic-bezier(.2, .75, .2, 1); }
+.water-fill { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(75, 190, 225, .29), rgba(62, 141, 200, .37)); backdrop-filter: blur(8px); }
+.water-wave { position: absolute; bottom: calc(100% - 2px); left: -50%; width: 200%; height: 60px; fill: rgba(75, 190, 225, .29); filter: blur(3px); animation: water-drift 6s ease-in-out infinite alternate; }
+.water-wave-back { fill: rgba(123, 213, 235, .22); animation-duration: 8s; animation-direction: alternate-reverse; }
+@keyframes water-drift { from { transform: translateX(-7%) translateY(3px); } to { transform: translateX(7%) translateY(-3px); } }
+@media (prefers-reduced-motion: reduce) { .water-background, .water-level { transition: none; } .water-wave { animation: none; } }
+
+.background-shapes { position: absolute; inset: 0; opacity: 0; transform: scale(.85); transition: opacity .55s ease, transform .55s ease; }
+.background-shapes-active { opacity: 1; transform: scale(1); }
+.background-shape { animation: background-breathe 4s ease-in-out infinite; }
+.background-shape-delay { animation-delay: -1.3s; animation-duration: 4.8s; }
+.background-shape-slow { animation-delay: -2.4s; animation-duration: 5.5s; }
+@keyframes background-breathe {
+  0%, 100% { opacity: .18; transform: scale(.8); }
+  50% { opacity: .42; transform: scale(1.15); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .background-shapes { transition: none; }
+  .background-shape { animation: none; opacity: .3; }
+}
+
+@keyframes prayer-ripple {
+  from { transform: translate(-50%, -50%) scale(0); opacity: .65; }
+  to { transform: translate(-50%, -50%) scale(4); opacity: 0; }
+}
+.prayer-wave { position: absolute; left: 50%; top: 50%; width: 55px; height: 55px; border-radius: 50%; background: rgba(255,255,255,.8); pointer-events: none; animation: prayer-ripple .7s ease-out forwards; }
+@media (prefers-reduced-motion: reduce) { .prayer-wave { animation-duration: .01ms; } }
+
 @layer base {
   :root {
     --background: 0 0% 100%;

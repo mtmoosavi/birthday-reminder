@@ -1,4 +1,5 @@
 import { Moon, Sun } from 'lucide-react';
+import { tr } from '@/lib/language';
 import { cn } from '@/lib/utils';
 import type { ThemeMode } from '@/lib/theme';
 
@@ -17,8 +18,8 @@ export function ThemeToggle({ mode, onToggle, className }: ThemeToggleProps) {
       onClick={onToggle}
       role="switch"
       aria-checked={isDark}
-      aria-label={isDark ? 'حالت روز' : 'حالت شب'}
-      title={isDark ? 'حالت روز' : 'حالت شب'}
+      aria-label={isDark ? tr('حالت روز') : tr('حالت شب')}
+      title={isDark ? tr('حالت روز') : tr('حالت شب')}
       className={cn(
         'inline-flex items-center justify-center w-10 h-10 rounded-2xl bg-white/70 dark:bg-slate-900/70 backdrop-blur shadow-sm transition-colors active:scale-95',
         className

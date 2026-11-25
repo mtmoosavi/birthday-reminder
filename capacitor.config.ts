@@ -4,6 +4,7 @@ const config: CapacitorConfig = {
   appId: 'com.mtmoosavi.birthdayreminder',
   appName: 'یادآور تولد',
   webDir: 'dist',
+  loggingBehavior: 'none',
   android: {
     allowMixedContent: false,
     backgroundColor: '#FFF7F5',

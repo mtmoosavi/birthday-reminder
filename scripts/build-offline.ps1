@@ -24,6 +24,9 @@ param(
     [ValidateSet('debug', 'release')]
     [string]$Variant = 'debug',
 
+    [ValidateSet('myket', 'bazaar')]
+    [string]$Store = 'myket',
+
     [switch]$GoOnline,
     [switch]$SkipTypecheck,
     [switch]$NoClean,
@@ -143,8 +146,7 @@ Write-Ok 'Android project synced'
 # --------------------------------------------------------------------------
 # 3. Gradle assemble
 # --------------------------------------------------------------------------
-$CapTask = 'assembleDebug'
-if ($Variant -eq 'release') { $CapTask = 'assembleRelease' }
+$CapTask = 'assemble' + (Get-Culture).TextInfo.ToTitleCase($Store) + (Get-Culture).TextInfo.ToTitleCase($Variant)
 
 # The Gradle dependency cache is keyed to the repositories in init.gradle, so
 # it must always be applied - offline mode then resolves purely from cache.
@@ -156,7 +158,6 @@ if ($GoOnline) {
     $GradleArgs += '--offline'
     Write-Step "Building $Variant APK (offline)"
 }
-if (-not $NoClean) { $GradleArgs += 'clean' }
 $GradleArgs += $CapTask
 $GradleArgs += '--no-daemon'
 
@@ -173,7 +174,7 @@ Write-Ok 'Gradle build succeeded'
 # --------------------------------------------------------------------------
 # 4. Collect the APK
 # --------------------------------------------------------------------------
-$ApkSource = Join-Path $RepoRoot "android\app\build\outputs\apk\$Variant"
+$ApkSource = Join-Path $RepoRoot "android\app\build\outputs\apk\$Store\$Variant"
 $ApkFile = Get-ChildItem -Path $ApkSource -Filter '*.apk' -ErrorAction SilentlyContinue |
     Sort-Object LastWriteTime -Descending | Select-Object -First 1
 if (-not $ApkFile) { Fail "No APK found under $ApkSource" }
@@ -181,7 +182,7 @@ if (-not $ApkFile) { Fail "No APK found under $ApkSource" }
 $Version = (Get-Content (Join-Path $RepoRoot 'package.json') -Raw | ConvertFrom-Json).version
 $OutDir = Join-Path $RepoRoot 'APK builds'
 New-Item -ItemType Directory -Force -Path $OutDir | Out-Null
-$OutName = "yadavar-tavalod-$Version-$Variant.apk"
+$OutName = "yadavar-tavalod-$Version-$Store-$Variant.apk"
 $OutPath = Join-Path $OutDir $OutName
 Copy-Item -Force $ApkFile.FullName $OutPath
 

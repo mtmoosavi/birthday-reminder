@@ -1,32 +1,24 @@
+import { tr } from '@/lib/language';
 import { useEffect, useState } from 'react';
 import {
   Bell,
-  BellOff,
-  Clock,
   ChevronLeft,
   Send,
   ShieldCheck,
   ShieldAlert,
-  Info,
   Trash2,
   Loader2,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Switch } from '@/components/ui/switch';
 import { ThemeToggle } from '@/components/ThemeToggle';
 import { cn } from '@/lib/utils';
 import type { ThemeMode } from '@/lib/theme';
-import {
-  OFFSET_OPTIONS,
-  offsetLabel,
-  formatTime,
-  type ReminderSettings,
-} from '@/lib/settings';
 import { sendTestNotification } from '@/lib/notifications';
+import { BackupSection } from '@/components/BackupSection';
+import { DriveBackupSection } from '@/components/DriveBackupSection';
+import { digits, getLanguage, setLanguage } from '@/lib/language';
 
 interface SettingsScreenProps {
-  settings: ReminderSettings;
-  onChange: (settings: ReminderSettings) => void;
   /** granted | denied | prompt | unsupported */
   permission: string;
   onRequestPermission: () => void;
@@ -38,12 +30,7 @@ interface SettingsScreenProps {
   onToggleTheme: () => void;
 }
 
-const HOURS = Array.from({ length: 24 }, (_, i) => i);
-const MINUTES = [0, 5, 10, 15, 20, 30, 45];
-
 export function SettingsScreen({
-  settings,
-  onChange,
   permission,
   onRequestPermission,
   canShowBanner,
@@ -62,14 +49,6 @@ export function SettingsScreen({
     const t = setTimeout(() => setTestResult('idle'), 4000);
     return () => clearTimeout(t);
   }, [testResult]);
-
-  const toggleOffset = (days: number) => {
-    const has = settings.daysBefore.includes(days);
-    const daysBefore = has
-      ? settings.daysBefore.filter((d) => d !== days)
-      : [...settings.daysBefore, days].sort((a, b) => b - a);
-    onChange({ ...settings, daysBefore });
-  };
 
   const handleTest = async () => {
     setTesting(true);
@@ -93,14 +72,14 @@ export function SettingsScreen({
         <header className="flex items-center gap-3 mb-6">
           <button
             onClick={onBack}
-            aria-label="بازگشت"
+            aria-label={tr("بازگشت")}
             className="p-2.5 rounded-2xl bg-white/80 dark:bg-slate-900/80 backdrop-blur shadow-sm text-slate-600 dark:text-slate-300 hover:text-rose-500 dark:hover:text-rose-400 hover:bg-white dark:hover:bg-slate-800 transition-all active:scale-95"
           >
             <ChevronLeft className="w-5 h-5 rotate-180" />
           </button>
           <div>
-            <h1 className="text-xl font-bold text-slate-800 dark:text-slate-100">تنظیمات</h1>
-            <p className="text-xs text-slate-500 dark:text-slate-400">مدیریت یادآورها و اعلان‌ها</p>
+            <h1 className="text-xl font-bold text-slate-800 dark:text-slate-100">{tr("تنظیمات")}</h1>
+            <p className="text-xs text-slate-500 dark:text-slate-400">{tr("مدیریت یادآورها و اعلان‌ها")}</p>
           </div>
           <ThemeToggle
             mode={theme}
@@ -109,33 +88,13 @@ export function SettingsScreen({
           />
         </header>
 
-        {/* Master switch */}
-        <section className="rounded-3xl bg-white/95 dark:bg-slate-900/95 backdrop-blur border-0 shadow-sm p-5 mb-4">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <div
-                className={cn(
-                  'p-2.5 rounded-2xl',
-                  settings.enabled
-                    ? 'bg-gradient-to-br from-rose-500 to-orange-500 text-white'
-                    : 'bg-slate-100 dark:bg-slate-800 text-slate-400 dark:text-slate-500'
-                )}
-              >
-                {settings.enabled ? <Bell className="w-5 h-5" /> : <BellOff className="w-5 h-5" />}
-              </div>
-              <div>
-                <p className="font-semibold text-slate-800 dark:text-slate-100">یادآور تولد</p>
-                <p className="text-xs text-slate-500 dark:text-slate-400">
-                  {settings.enabled ? 'فعال — اعلان‌ها ارسال می‌شوند' : 'غیرفعال'}
-                </p>
-              </div>
-            </div>
-            <Switch
-              checked={settings.enabled}
-              onCheckedChange={(v) => onChange({ ...settings, enabled: v })}
-              aria-label="فعال یا غیرفعال کردن یادآورها"
-            />
-          </div>
+
+        <section className="rounded-3xl bg-white/95 dark:bg-slate-900/95 backdrop-blur shadow-sm p-5 mb-4" dir="rtl">
+          <label htmlFor="app-language" className="block font-semibold text-slate-800 dark:text-slate-100 mb-3">{tr("زبان / Language")}</label>
+          <select id="app-language" value={getLanguage()} onChange={event => setLanguage(event.target.value === 'en' ? 'en' : 'fa')} className="w-full h-11 rounded-2xl border border-slate-200 dark:border-slate-700 bg-transparent px-3">
+            <option value="fa">{tr("فارسی")}</option>
+            <option value="en">English</option>
+          </select>
         </section>
 
         {/* Permission banner */}
@@ -158,13 +117,13 @@ export function SettingsScreen({
               <div className="flex-1">
                 <p className="font-semibold text-slate-800 dark:text-slate-100 text-sm">
                   {permission === 'denied'
-                    ? 'اجازه اعلان رد شده است'
-                    : 'اجازه اعلان داده نشده'}
+                    ? tr('اجازه اعلان رد شده است')
+                    : tr('اجازه اعلان داده نشده')}
                 </p>
                 <p className="text-xs text-slate-600 dark:text-slate-300 mt-1 leading-relaxed">
                   {permission === 'denied'
-                    ? 'برای دریافت یادآورها، از تنظیمات گوشی > برنامه‌ها > یادآور تولد، اجازه اعلان را فعال کنید.'
-                    : 'برای اینکه یادآورها به گوشی شما ارسال شوند، اجازه اعلان لازم است.'}
+                    ? tr('برای دریافت یادآورها، از تنظیمات گوشی > برنامه‌ها > یادآور تولد، اجازه اعلان را فعال کنید.')
+                    : tr('برای اینکه یادآورها به گوشی شما ارسال شوند، اجازه اعلان لازم است.')}
                 </p>
                 {permission !== 'denied' && (
                   <Button
@@ -172,7 +131,7 @@ export function SettingsScreen({
                     className="mt-3 h-10 rounded-2xl bg-gradient-to-l from-rose-500 to-orange-500 text-white text-sm"
                   >
                     <Bell className="w-4 h-4 ml-2" />
-                    فعال‌سازی اعلان‌ها
+                    {tr("فعال‌سازی اعلان‌ها")}
                   </Button>
                 )}
               </div>
@@ -184,105 +143,20 @@ export function SettingsScreen({
           <section className="rounded-3xl bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-500/30 p-4 mb-4 flex items-center gap-3">
             <ShieldCheck className="w-5 h-5 text-emerald-600 dark:text-emerald-400 shrink-0" />
             <p className="text-sm text-emerald-800 dark:text-emerald-200">
-              اعلان‌ها فعال است — یادآورها به گوشی شما ارسال می‌شوند.
+              {tr("اعلان‌ها فعال است — یادآورها به گوشی شما ارسال می‌شوند.")}
             </p>
           </section>
         )}
 
-        {/* Reminder timing */}
-        <section className="rounded-3xl bg-white/95 dark:bg-slate-900/95 backdrop-blur shadow-sm p-5 mb-4">
-          <div className="flex items-center gap-2 mb-4">
-            <Clock className="w-4 h-4 text-rose-500 dark:text-rose-400" />
-            <h2 className="font-semibold text-slate-800 dark:text-slate-100">زمان اعلان</h2>
-          </div>
-
-          <p className="text-xs text-slate-500 dark:text-slate-400 mb-2">ساعت</p>
-          <div className="grid grid-cols-6 gap-2 mb-4">
-            {HOURS.map((h) => (
-              <button
-                key={h}
-                onClick={() => onChange({ ...settings, hour: h })}
-                className={cn(
-                  'py-2 rounded-xl text-sm font-medium transition-all active:scale-95',
-                  settings.hour === h
-                    ? 'bg-gradient-to-l from-rose-500 to-orange-500 text-white shadow-md shadow-rose-200'
-                    : 'bg-slate-50 dark:bg-slate-800/60 text-slate-600 dark:text-slate-300 hover:bg-rose-50 dark:hover:bg-rose-500/15'
-                )}
-              >
-                {h}
-              </button>
-            ))}
-          </div>
-
-          <p className="text-xs text-slate-500 dark:text-slate-400 mb-2">دقیقه</p>
-          <div className="grid grid-cols-6 gap-2">
-            {MINUTES.map((m) => (
-              <button
-                key={m}
-                onClick={() => onChange({ ...settings, minute: m })}
-                className={cn(
-                  'py-2 rounded-xl text-sm font-medium transition-all active:scale-95',
-                  settings.minute === m
-                    ? 'bg-gradient-to-l from-rose-500 to-orange-500 text-white shadow-md shadow-rose-200'
-                    : 'bg-slate-50 dark:bg-slate-800/60 text-slate-600 dark:text-slate-300 hover:bg-rose-50 dark:hover:bg-rose-500/15'
-                )}
-              >
-                {m.toString().padStart(2, '0')}
-              </button>
-            ))}
-          </div>
-
-          <p className="text-xs text-slate-400 dark:text-slate-500 mt-4">
-            یادآورها هر روز ساعت {formatTime(settings.hour, settings.minute)} بررسی و ارسال می‌شوند.
-          </p>
-        </section>
-
-        {/* When to remind */}
-        <section className="rounded-3xl bg-white/95 dark:bg-slate-900/95 backdrop-blur shadow-sm p-5 mb-4">
-          <div className="flex items-center gap-2 mb-1">
-            <Bell className="w-4 h-4 text-rose-500 dark:text-rose-400" />
-            <h2 className="font-semibold text-slate-800 dark:text-slate-100">چه زمانی یادآوری شود؟</h2>
-          </div>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mb-4">
-            می‌توانید چند زمان مختلف را همزمان انتخاب کنید.
-          </p>
-
-          <div className="flex flex-wrap gap-2">
-            {OFFSET_OPTIONS.map((days) => {
-              const active = settings.daysBefore.includes(days);
-              return (
-                <button
-                  key={days}
-                  onClick={() => toggleOffset(days)}
-                  className={cn(
-                    'px-4 py-2.5 rounded-2xl text-sm font-medium transition-all active:scale-95',
-                    active
-                      ? 'bg-gradient-to-l from-rose-500 to-orange-500 text-white shadow-md shadow-rose-200'
-                      : 'bg-slate-50 dark:bg-slate-800/60 text-slate-600 dark:text-slate-300 hover:bg-rose-50 dark:hover:bg-rose-500/15'
-                  )}
-                >
-                  {offsetLabel(days)}
-                </button>
-              );
-            })}
-          </div>
-
-          {settings.daysBefore.length === 0 && (
-            <p className="text-xs text-rose-500 dark:text-rose-400 mt-3 flex items-center gap-1.5">
-              <Info className="w-3.5 h-3.5" />
-              حداقل یک زمان یادآوری انتخاب کنید.
-            </p>
-          )}
-        </section>
 
         {/* Test notification */}
         <section className="rounded-3xl bg-white/95 dark:bg-slate-900/95 backdrop-blur shadow-sm p-5 mb-4">
           <div className="flex items-center gap-2 mb-1">
             <Send className="w-4 h-4 text-rose-500 dark:text-rose-400" />
-            <h2 className="font-semibold text-slate-800 dark:text-slate-100">آزمایش اعلان</h2>
+            <h2 className="font-semibold text-slate-800 dark:text-slate-100">{tr("آزمایش اعلان")}</h2>
           </div>
           <p className="text-xs text-slate-500 dark:text-slate-400 mb-4">
-            یک اعلان آزمایشی بفرست تا مطمئن شوی اعلان‌ها روی گوشی کار می‌کنند.
+            {tr("یک اعلان آزمایشی بفرست تا مطمئن شوی اعلان‌ها روی گوشی کار می‌کنند.")}
           </p>
           <Button
             onClick={handleTest}
@@ -295,27 +169,30 @@ export function SettingsScreen({
             ) : (
               <Send className="w-4 h-4 ml-2" />
             )}
-            ارسال اعلان آزمایشی
+            {tr("ارسال اعلان آزمایشی")}
           </Button>
           {testResult === 'ok' && (
             <p className="text-xs text-emerald-600 dark:text-emerald-400 mt-3">
-              اعلان آزمایشی ارسال شد. اگر آن را نمی‌بینید، تنظیمات اعلان گوشی را بررسی کنید.
+              {tr("اعلان آزمایشی ارسال شد. اگر آن را نمی‌بینید، تنظیمات اعلان گوشی را بررسی کنید.")}
             </p>
           )}
           {testResult === 'fail' && (
             <p className="text-xs text-rose-500 dark:text-rose-400 mt-3">
-              ارسال اعلان ناموفق بود. لطفاً اجازه اعلان را فعال کنید.
+              {tr("ارسال اعلان ناموفق بود. لطفاً اجازه اعلان را فعال کنید.")}
             </p>
           )}
         </section>
 
+        <DriveBackupSection />
+        <BackupSection />
+
         {/* Danger zone */}
         <section className="rounded-3xl bg-white/95 dark:bg-slate-900/95 backdrop-blur shadow-sm p-5">
-          <h2 className="font-semibold text-slate-800 dark:text-slate-100 mb-1">داده‌ها</h2>
+          <h2 className="font-semibold text-slate-800 dark:text-slate-100 mb-1">{tr("داده‌ها")}</h2>
           <p className="text-xs text-slate-500 dark:text-slate-400 mb-4">
             {birthdayCount > 0
-              ? `${birthdayCount} تولد ذخیره شده — فقط روی همین گوشی، بدون ارسال به اینترنت.`
-              : 'هنوز تولدی ذخیره نشده است.'}
+              ? getLanguage() === 'fa' ? `${digits(birthdayCount)} تولد ذخیره شده — فقط روی همین گوشی، بدون ارسال به اینترنت.` : `${digits(birthdayCount)} birthdays saved on this device only.`
+              : tr('هنوز تولدی ذخیره نشده است.')}
           </p>
           {!confirmClear ? (
             <Button
@@ -325,7 +202,7 @@ export function SettingsScreen({
               className="w-full h-11 rounded-2xl border-rose-200 dark:border-rose-500/40 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-500/15 disabled:opacity-40"
             >
               <Trash2 className="w-4 h-4 ml-2" />
-              حذف همه تولدها
+              {tr("حذف همه تولدها")}
             </Button>
           ) : (
             <div className="flex gap-2">
@@ -336,20 +213,20 @@ export function SettingsScreen({
                 }}
                 className="flex-1 h-11 rounded-2xl bg-rose-500 hover:bg-rose-600 text-white"
               >
-                بله، حذف کن
+                {tr("بله، حذف کن")}
               </Button>
               <Button
                 onClick={() => setConfirmClear(false)}
                 variant="outline"
                 className="flex-1 h-11 rounded-2xl"
               >
-                انصراف
+                {tr("انصراف")}
               </Button>
             </div>
           )}
         </section>
 
-        <p className="text-center text-xs text-slate-400 dark:text-slate-500 mt-6">یادآور تولد — نسخه ۱.۰.۰</p>
+        <p className="text-center text-xs text-slate-400 dark:text-slate-500 mt-6">{tr("یادآور تولد — نسخه ۱.۰.۰")}</p>
       </div>
     </div>
   );
