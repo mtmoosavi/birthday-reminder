@@ -55,17 +55,20 @@ APK منتشرشده باید با کلید ثابت امضا شود؛ در غی
 ## ۲) مسیر CI (GitHub Actions) — خودکار
 
 فایل [`.github/workflows/release-myket.yml`](../.github/workflows/release-myket.yml):
-نسخه‌ی امضاشده می‌سازد، `versionCode` را از شماره‌ی اجرا (run number) می‌گیرد،
-و آن را به مایکت می‌فرستد.
+دو APK امضاشده می‌سازد و شناسه بسته، نسخه، گواهی امضا و فروشگاه هر فایل را بررسی می‌کند.
+در تنظیمات Actions، کلید عمومی پرداخت هر فروشگاه را با نام‌های `MYKET_PUBLIC_KEY` و
+`BAZAAR_PUBLIC_KEY` به‌صورت Variable یا Secret ثبت کنید.
 
 ### اجرای دستی
-از تب **Actions** → «Release to Myket» → **Run workflow**. ورودی‌ها:
+از تب **Actions** → «Build signed Android candidates and release to Myket» → **Run workflow**. ورودی‌ها:
 
 - `release_notes` — متن تغییرات (فارسی)؛ خالی بگذارید تا خودکار از `CHANGELOG.md` خوانده شود
-- `version_name` — نام نسخه، مثلاً `1.1.0` (خالی = از `package.json`)
-- `publish` — اگر خاموش باشد فقط APK ساخته می‌شود (بدون ارسال)
+- `publish` — پیش‌فرض خاموش است و تنها دو APK ساخته می‌شوند. با روشن کردن آن، فقط APK مایکت ارسال می‌شود.
 - `manual_publish` — بعد از تأیید مدیر، انتشار دستی انجام شود
 - `rollout` — درصد انتشار تدریجی (۱ تا ۱۰۰)
+
+از بخش **Artifacts** همان اجرا فایل `birthday-reminder-<version>-myket-release.apk`
+را برای مایکت و `birthday-reminder-<version>-bazaar-release.apk` را برای بارگذاری دستی در پیشخان بازار بردارید.
 
 ### اجرای خودکار با تگ
 با ساختن و پوش‌کردن یک تگ مثل `v1.1.0`:
@@ -75,10 +78,10 @@ git tag v1.1.0
 git push origin v1.1.0
 ```
 
-نسخه ساخته و به مایکت ارسال می‌شود و یک GitHub Release هم ایجاد می‌گردد.
+هر دو فایل ساخته می‌شوند، فقط نسخهٔ مایکت ارسال می‌شود و GitHub Release هر دو فایل را دارد.
 
-> `versionCode` = شماره‌ی اجرای Workflow (`github.run_number`) — همیشه یکتا و
-> صعودی است، پس مایکت همیشه آن را به‌عنوان «نسخه‌ی جدیدتر» می‌پذیرد.
+> `versionName` از `package.json` خوانده می‌شود و باید با تگ یکسان باشد. برای مثال،
+> نسخهٔ `1.2.3` کد `10203` را دارد. پیش از ارسال، کد را با آخرین نسخه در هر دو فروشگاه مقایسه کنید.
 
 ---
 
@@ -87,8 +90,9 @@ git push origin v1.1.0
 ### الف) فقط ساخت APK امضاشده
 
 ```powershell
-.\scripts\build-offline.ps1 -Variant release
-# خروجی: APK builds/yadavar-tavalod-<version>-release.apk
+.\scripts\build-offline.ps1 -Store myket -Variant release
+.\scripts\build-offline.ps1 -Store bazaar -Variant release
+# خروجی: APK builds/yadavar-tavalod-<version>-<store>-release.apk
 ```
 
 یا ساده‌تر: روی `Build APK.bat` دوبار کلیک کنید → گزینه ۱.
@@ -118,7 +122,7 @@ npm run publish:myket -- --revert
 می‌توانید مسیر APK را هم صریح بدهید:
 
 ```powershell
-npm run publish:myket -- --apk "APK builds/yadavar-tavalod-1.1.0-release.apk"
+npm run publish:myket -- --apk "APK builds/yadavar-tavalod-1.1.0-myket-release.apk"
 ```
 
 ### پ) متن تغییرات (release notes) و `CHANGELOG.md`

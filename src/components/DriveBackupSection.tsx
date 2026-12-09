@@ -6,6 +6,9 @@ import { commitDriveRestore, discardDriveRestore, drive, previewDriveRestore, st
 
 const messages: Record<string, [string, string]> = {
   authorization: ['Reconnect to Google Drive to continue.', 'برای ادامه دوباره به گوگل درایو متصل شوید.'],
+  configuration: ['Google sign-in is not configured for this app. Check its Android OAuth client and signing certificate.', 'ورود گوگل برای این برنامه تنظیم نشده است. شناسه OAuth اندروید و گواهی امضا را بررسی کنید.'],
+  google_internal: ['Google could not complete authorization. Check the connection and the app’s Google Cloud OAuth configuration, then try again.', 'گوگل نتوانست اتصال را کامل کند. اینترنت و تنظیمات OAuth برنامه در گوگل کلاد را بررسی و دوباره تلاش کنید.'],
+  cancelled: ['Google account connection was cancelled.', 'اتصال حساب گوگل لغو شد.'],
   google_unavailable: ['Google Play services or a Google account is unavailable.', 'خدمات گوگل پلی یا حساب گوگل در دسترس نیست.'],
   recovery_required: ['Restore an existing backup with its recovery key first.', 'ابتدا یک پشتیبان موجود را با کلید بازیابی آن بازیابی کنید.'],
   wrong_key_or_invalid: ['The recovery key is incorrect or the backup is damaged. Try the previous snapshot.', 'کلید بازیابی اشتباه است یا پشتیبان آسیب دیده است. نسخه قبلی را امتحان کنید.'],
@@ -27,7 +30,9 @@ const messages: Record<string, [string, string]> = {
   drive_error: ['Google Drive could not complete the operation.', 'گوگل درایو نتوانست عملیات را کامل کند.'],
 };
 
-const button = 'min-h-11 rounded-2xl border border-rose-200 dark:border-rose-500/40 px-3 py-2 text-sm text-rose-600 dark:text-rose-300 disabled:opacity-50';
+const button = 'w-full min-h-11 rounded-2xl border border-rose-200 dark:border-rose-500/40 px-3 py-2 text-start text-sm text-rose-600 dark:text-rose-300 disabled:opacity-50';
+const primary = 'w-full min-h-11 rounded-2xl bg-rose-600 px-3 py-2 text-start text-sm font-semibold text-white disabled:opacity-50';
+const disclosure = 'min-h-11 cursor-pointer py-3 text-sm font-semibold text-slate-700 dark:text-slate-200';
 const subtle = 'text-xs leading-relaxed text-slate-600 dark:text-slate-300';
 const android = Capacitor.getPlatform() === 'android';
 
@@ -65,7 +70,7 @@ export function DriveBackupSection() {
     setWorking(true); setMessage(''); setProgress(0);
     void fn().catch(error => {
       const code: string = error?.code ?? error?.message ?? 'drive_error';
-      if (code !== 'cancelled') setMessage(translate(code));
+      setMessage(translate(code));
     }).finally(() => { setWorking(false); void update().catch(() => {}); });
   };
 
@@ -80,7 +85,6 @@ export function DriveBackupSection() {
     <p className={subtle}>{t('Keep encrypted copies of your records and attachments. You need your recovery key on a new device. Purchases and access codes stay separate.', 'نسخه‌های رمزگذاری‌شده اطلاعات و پیوست‌ها را نگه دارید. در دستگاه جدید به کلید بازیابی نیاز دارید. خریدها و کدهای دسترسی جدا می‌مانند.')}</p>
     {status.account && <p className={subtle}>{t('Account:', 'حساب:')} <bdi>{status.account}</bdi></p>}
     {status.lastVerified && <p className={subtle}>{t('Last verified:', 'آخرین تأیید:')} {date(status.lastVerified)}</p>}
-    {status.lastAttempt && <p className={subtle}>{t('Last attempt:', 'آخرین تلاش:')} {date(status.lastAttempt)}</p>}
     {status.status && messages[status.status] && <p className={subtle}>{translate(status.status)}</p>}
     {status.needsAuth && <p className={subtle}>{translate('authorization')}</p>}
     {(working || status.queued || status.busy) && <div className="flex flex-wrap items-center gap-2" role="status">
@@ -88,29 +92,36 @@ export function DriveBackupSection() {
       <span className={subtle}>{t('Working or waiting for a connection…', 'در حال انجام یا انتظار برای اتصال…')} {!!(progress || status.bytes) && `${((progress || status.bytes || 0) / 1048576).toFixed(1)} MiB`}</span>
       <button type="button" className={button} onClick={() => void drive.cancel()}>{t('Cancel transfer', 'لغو انتقال')}</button>
     </div>}
-    {(!status.account || status.needsAuth) && <button type="button" className={button} disabled={disabled} onClick={() => run(() => drive.connect())}>{status.account ? t('Reconnect', 'اتصال دوباره') : t('Connect Google account', 'اتصال حساب گوگل')}</button>}
-    {status.account && <>
-      <div className="flex flex-wrap gap-2">
-        {!status.hasKey && <button type="button" className={button} disabled={disabled || status.needsAuth} onClick={() => run(() => drive.setupKey({ fa }))}>{t('Set up recovery key', 'ساخت کلید بازیابی')}</button>}
-        {status.hasKey && <button type="button" className={button} disabled={disabled || status.needsAuth || status.paused} onClick={() => run(() => stageDriveBackup(true))}>{t('Back up now', 'اکنون پشتیبان بگیر')}</button>}
-        <button type="button" className={button} disabled={disabled || status.needsAuth} onClick={() => run(async () => setEntries((await drive.list()).entries))}>{t('Find backups', 'یافتن پشتیبان‌ها')}</button>
-        {status.hasSafety && <button type="button" className={button} disabled={disabled} onClick={() => run(async () => setPreview(await previewDriveRestore('local-safety', true, fa)))}>{t('Restore local safety copy', 'بازیابی نسخه ایمنی محلی')}</button>}
-        <button type="button" className={button} disabled={disabled} onClick={() => run(async () => { await drive.disconnect(); setEntries(null); })}>{t('Disconnect', 'قطع اتصال')}</button>
+    {(!status.account || status.needsAuth) && <button type="button" className={primary} disabled={disabled} onClick={() => run(() => drive.connect())}>{status.account ? t('Reconnect', 'اتصال دوباره') : t('Connect Google account', 'اتصال حساب گوگل')}</button>}
+    {status.account && !status.needsAuth && <>
+      <div className="grid gap-2">
+        {!status.hasKey && <button type="button" className={primary} disabled={disabled} onClick={() => run(() => drive.setupKey({ fa }))}>{t('Set up recovery key', 'ساخت کلید بازیابی')}</button>}
+        {status.hasKey && !status.paused && <button type="button" className={primary} disabled={disabled} onClick={() => run(() => stageDriveBackup(true))}>{t('Back up now', 'اکنون پشتیبان بگیر')}</button>}
+        <button type="button" className={button} disabled={disabled} onClick={() => run(async () => setEntries((await drive.list()).entries))}>{t('Find a Drive backup to restore', 'یافتن پشتیبان درایو برای بازیابی')}</button>
       </div>
       {status.paused && !preview && <button type="button" className={button} disabled={disabled} onClick={() => run(() => drive.clearInterruptedRestore())}>{t('Clear interrupted restore', 'بستن بازیابی ناتمام')}</button>}
-      {status.hasKey && !status.paused && <div className="space-y-2">
-        <label className={`flex items-center justify-between gap-2 ${subtle}`}>{t('Automatic backup', 'پشتیبان‌گیری خودکار')}
+      {status.hasKey && !status.paused && <details className="border-t border-slate-200 dark:border-slate-700">
+        <summary className={disclosure}>{t('Automatic backup', 'پشتیبان‌گیری خودکار')}</summary>
+        <label className={`flex flex-wrap items-center justify-between gap-2 ${subtle}`}>{t('Frequency', 'زمان‌بندی')}
           <select disabled={disabled || status.needsAuth} className="rounded-xl border border-rose-200 bg-transparent p-2" value={status.schedule ?? 0} onChange={event => run(() => manage(Number(event.target.value), !!status.metered))}>
             <option value={0}>{t('Off', 'خاموش')}</option><option value={1}>{t('Daily', 'روزانه')}</option><option value={7}>{t('Weekly', 'هفتگی')}</option>
           </select>
         </label>
-        <label className={`flex items-center gap-2 ${subtle}`}><input type="checkbox" checked={!!status.metered} disabled={disabled || status.needsAuth} onChange={event => run(() => manage(status.schedule ?? 0, event.target.checked))} />{t('Allow automatic backups on metered connections', 'پشتیبان‌گیری خودکار در شبکه دارای محدودیت مصرف')}</label>
-      </div>}
-      <button type="button" className={button} disabled={disabled || status.needsAuth} onClick={() => {
-        if (window.confirm(t('Permanently delete this app’s Drive backups for the connected account? This includes copies created by other devices.', 'تمام پشتیبان‌های این برنامه در حساب گوگل، از جمله نسخه‌های دستگاه‌های دیگر، برای همیشه حذف شوند؟'))) run(async () => { await drive.deleteBackups(); setEntries(null); });
-      }}>{t('Delete Drive backups', 'حذف پشتیبان‌های درایو')}</button>
+        {!!status.schedule && <label className={`mt-3 flex items-center gap-2 ${subtle}`}><input type="checkbox" checked={!!status.metered} disabled={disabled} onChange={event => run(() => manage(status.schedule ?? 0, event.target.checked))} />{t('Allow automatic backups on metered connections', 'پشتیبان‌گیری خودکار در شبکه دارای محدودیت مصرف')}</label>}
+      </details>}
     </>}
-    {entries && <div className="space-y-2">
+    {status.account && <details className="border-t border-slate-200 dark:border-slate-700">
+      <summary className={disclosure}>{t('Manage Drive backups', 'مدیریت پشتیبان‌های درایو')}</summary>
+      <div className="grid gap-2">
+      {status.lastAttempt && <p className={subtle}>{t('Last attempt:', 'آخرین تلاش:')} {date(status.lastAttempt)}</p>}
+      {status.hasSafety && <button type="button" className={button} disabled={disabled} onClick={() => run(async () => setPreview(await previewDriveRestore('local-safety', true, fa)))}>{t('Restore local safety copy', 'بازیابی نسخه ایمنی محلی')}</button>}
+      <button type="button" className={button} disabled={disabled} onClick={() => run(async () => { await drive.disconnect(); setEntries(null); })}>{t('Disconnect Google account', 'قطع اتصال حساب گوگل')}</button>
+      {!status.needsAuth && <button type="button" className={button} disabled={disabled} onClick={() => {
+        if (window.confirm(t('Permanently delete this app’s Drive backups for the connected account? This includes copies created by other devices.', 'تمام پشتیبان‌های این برنامه در حساب گوگل، از جمله نسخه‌های دستگاه‌های دیگر، برای همیشه حذف شوند؟'))) run(async () => { await drive.deleteBackups(); setEntries(null); });
+      }}>{t('Delete Drive backups', 'حذف پشتیبان‌های درایو')}</button>}
+      </div>
+    </details>}
+    {entries && !status.needsAuth && !preview && <div className="space-y-2">
       {entries.length === 0 && <p className={subtle}>{t('No verified backups found.', 'پشتیبان تأییدشده‌ای پیدا نشد.')}</p>}
       {!!entries.length && status.hasKey && <label className={`flex items-center gap-2 ${subtle}`}><input type="checkbox" disabled={disabled} checked={otherKey} onChange={event => setOtherKey(event.target.checked)} />{t('Enter a different recovery key', 'وارد کردن کلید بازیابی دیگر')}</label>}
       {entries.map(entry => <button key={entry.id} type="button" className={`block w-full text-start ${button}`} disabled={disabled} onClick={() => run(async () => setPreview(await previewDriveRestore(entry.id, otherKey, fa)))}>

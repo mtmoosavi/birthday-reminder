@@ -3,21 +3,21 @@ import {
   LocalNotifications,
   type LocalNotificationSchema,
 } from '@capacitor/local-notifications';
-import { jalaliToDate, toJalali } from './jalali';
+import { birthdayOccurrence, jalaliToDate, toJalali, type JalaliDate } from './jalali';
 import type { ReminderSettings } from './settings';
+import { getLanguage, tr } from './language';
+import { birthdayNotificationCopy } from './notificationCopy';
 
 export const isNative = Capacitor.isNativePlatform();
 
 export type PermissionState = 'granted' | 'denied' | 'prompt' | 'unsupported';
 
-export interface Birthday {
+export interface Birthday extends JalaliDate {
   id: string;
   name: string;
-  year: number;
-  month: number;
-  day: number;
   note?: string;
   reminder?: ReminderSettings;
+  reminderMode?: 'default' | 'custom' | 'off';
 }
 
 const CHANNEL_ID = 'birthdays';
@@ -48,8 +48,8 @@ export async function ensureChannel(): Promise<void> {
   try {
     await LocalNotifications.createChannel({
       id: CHANNEL_ID,
-      name: 'یادآور تولد',
-      description: 'یادآوری روز تولد عزیزان',
+      name: tr('یادآور تولد'),
+      description: tr('یادآوری روز تولد عزیزان'),
       importance: 5,
       visibility: 1,
       vibration: true,
@@ -105,17 +105,29 @@ export async function ensureExactAlarmPermission(): Promise<boolean> {
   }
 }
 
-export async function cancelAllNotifications(): Promise<void> {
-  if (!isNative) return;
-  try {
-    const pending = await LocalNotifications.getPending();
-    if (pending.notifications.length) {
-      const birthdays = pending.notifications.filter((n) => n.extra?.kind === 'birthday' || (n.extra?.birthdayId && !n.extra?.kind));
-      if (birthdays.length) await LocalNotifications.cancel({ notifications: birthdays.map((n) => ({ id: n.id })) });
+export function birthdayReminderTimes(birthday: JalaliDate, reminder: ReminderSettings, now: Date) {
+  if (!reminder.enabled) return [];
+  const currentYear = toJalali(now).year;
+  const times: { year: number; offset: number; when: Date }[] = [];
+  for (let year = currentYear; year <= currentYear + 4; year++) {
+    const occurrence = birthdayOccurrence(birthday, year);
+    if (!occurrence) break;
+    const date = jalaliToDate(year, occurrence.month, occurrence.day);
+    for (const offset of new Set(reminder.daysBefore)) {
+      if (!Number.isInteger(offset) || offset < 0 || offset > 365) continue;
+      const when = new Date(date);
+      when.setDate(when.getDate() - offset);
+      when.setHours(reminder.hour, reminder.minute, 0, 0);
+      if (when > now) times.push({ year, offset, when });
     }
-  } catch {
-    /* nothing scheduled */
   }
+  return times.sort((first, second) => first.when.getTime() - second.when.getTime());
+}
+
+export function effectiveBirthdayReminder(birthday: Birthday, defaults: ReminderSettings): ReminderSettings {
+  if (birthday.reminderMode === 'off') return { ...defaults, enabled: false };
+  if (birthday.reminderMode === 'default') return defaults;
+  return birthday.reminder ?? defaults;
 }
 
 /**
@@ -134,47 +146,32 @@ export function syncScheduledNotifications(
 async function scheduleBirthdays(birthdays: Birthday[], settings: ReminderSettings): Promise<{ scheduled: number }> {
   if (!isNative) return { scheduled: 0 };
 
-  await ensureChannel();
-  await cancelAllNotifications();
+  const { notifications: existing } = await LocalNotifications.getPending();
+  const old = existing.filter((entry) => entry.extra?.kind === 'birthday' || (entry.extra?.birthdayId && !entry.extra?.kind));
+  if (old.length) await LocalNotifications.cancel({ notifications: old.map(({ id }) => ({ id })) });
 
-  if (birthdays.length === 0) return { scheduled: 0 };
+  if (birthdays.length === 0 || (await LocalNotifications.checkPermissions()).display !== 'granted') return { scheduled: 0 };
+  await ensureChannel();
 
   const notifications: LocalNotificationSchema[] = [];
-  const seen = new Set<number>();
+  const used = new Set(existing.map(({ id }) => id));
+  for (const { id } of old) used.delete(id);
+  const now = new Date();
+  const language = getLanguage();
 
   for (const b of birthdays) {
-    const reminder = b.reminder ?? settings;
-    if (!reminder.enabled) continue;
-    for (const offset of reminder.daysBefore) {
-      for (let year = toJalali(new Date()).year; year <= toJalali(new Date()).year + 4; year++) {
-      const when = jalaliToDate(year, b.month, b.day);
-      when.setDate(when.getDate() - offset);
-      when.setHours(reminder.hour, reminder.minute, 0, 0);
-      if (when.getTime() <= Date.now()) continue;
-
-      const id = notificationId(`${b.id}:${year}`, offset);
-      if (seen.has(id)) continue;
-      seen.add(id);
-
-      const title =
-        offset === 0 ? `🎉 امروز تولد ${b.name} است!` : `🎂 تولد ${b.name} نزدیک است`;
-      const fallbackBody =
-        offset === 0
-          ? `امروز تولد ${b.name} است — تبریک بگو!`
-          : offset === 1
-            ? `فردا تولد ${b.name} است — فراموش نکن!`
-            : `${offset} روز تا تولد ${b.name} باقی مانده.`;
-      const body = b.note?.trim() || fallbackBody;
+    for (const { year, offset, when } of birthdayReminderTimes(b, effectiveBirthdayReminder(b, settings), now)) {
+      let id = notificationId(`${b.id}:${year}`, offset);
+      while (used.has(id)) id = (id + 1) % (MAX_ID / 2);
+      used.add(id);
 
       notifications.push({
         id,
-        title,
-        body,
+        ...birthdayNotificationCopy(b, offset, language),
         ...(isAndroid ? { channelId: CHANNEL_ID, smallIcon: 'ic_stat_birthday' } : {}),
         schedule: { at: when, allowWhileIdle: true },
         extra: { kind: 'birthday', birthdayId: b.id, name: b.name, offset, when: when.getTime() },
       });
-      }
     }
   }
 
@@ -182,16 +179,10 @@ async function scheduleBirthdays(birthdays: Birthday[], settings: ReminderSettin
 
   // Keep the soonest reminders so iOS never has to drop them for us.
   notifications.sort((a, b) => Number(a.extra?.when ?? 0) - Number(b.extra?.when ?? 0));
-  try {
-    const existing = await LocalNotifications.getPending();
-    const available = isAndroid ? MAX_PENDING : Math.max(0, MAX_PENDING - existing.notifications.length);
-    const pending = notifications.slice(0, available);
-    if (!pending.length) return { scheduled: 0 };
-    await LocalNotifications.schedule({ notifications: pending });
-    return { scheduled: pending.length };
-  } catch {
-    return { scheduled: 0 };
-  }
+  const available = isAndroid ? MAX_PENDING : Math.max(0, MAX_PENDING - (await LocalNotifications.getPending()).notifications.length);
+  const pending = notifications.slice(0, available);
+  if (pending.length) await LocalNotifications.schedule({ notifications: pending });
+  return { scheduled: pending.length };
 }
 
 /** Fire an immediate test notification so the user can confirm it works. */
@@ -205,8 +196,8 @@ export async function sendTestNotification(): Promise<boolean> {
       notifications: [
         {
           id: notificationId('test', Math.floor(Math.random() * 1000)),
-          title: '🎂 یادآور تولد فعال است',
-          body: 'این یک اعلان آزمایشی است — یادآورهای واقعی در زمان مقرر ارسال می‌شوند.',
+          title: tr('🎂 یادآور تولد فعال است'),
+          body: tr('این یک اعلان آزمایشی است — یادآورهای واقعی در زمان مقرر ارسال می‌شوند.'),
           ...(isAndroid ? { channelId: CHANNEL_ID, smallIcon: 'ic_stat_birthday' } : {}),
         },
       ],

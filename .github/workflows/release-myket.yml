@@ -1,11 +1,13 @@
-name: Release to Myket
+name: Build signed Android candidates and release to Myket
 
-# Builds a signed release APK and publishes it to Myket (مایکت) through the
-# official partner API. Requires repository secrets:
+# Builds signed Myket and Bazaar candidates. Only Myket uses the partner API.
+# Requires repository secrets:
 #   KEYSTORE_BASE64     base64 of keystore/release.keystore
 #   KEYSTORE_PASSWORD   keystore password
 #   KEY_ALIAS           key alias
 #   KEY_PASSWORD        key password
+#   MYKET_PUBLIC_KEY    Myket billing public key (or Actions variable)
+#   BAZAAR_PUBLIC_KEY   Bazaar billing public key (or Actions variable)
 #   MYKET_ACCESS_TOKEN  "توکن صحت‌سنجی" from the Myket developer panel
 #
 # Quick base64 (PowerShell):  [Convert]::ToBase64String([IO.File]::ReadAllBytes("keystore\release.keystore")) | Set-Clipboard
@@ -20,7 +22,7 @@ on:
       publish:
         description: 'Submit to Myket after building'
         type: boolean
-        default: true
+        default: false
       manual_publish:
         description: 'Hold for manual publish after Myket approval'
         type: boolean
@@ -87,6 +89,7 @@ jobs:
             echo "::error::Secret KEYSTORE_BASE64 is not set; a release APK must be signed."
             exit 1
           fi
+          umask 077
           mkdir -p keystore
           echo "$KEYSTORE_BASE64" | base64 -d > keystore/release.keystore
           echo "KEYSTORE_PATH=$PWD/keystore/release.keystore" >> "$GITHUB_ENV"
@@ -94,28 +97,61 @@ jobs:
       - name: Type-check and build web assets
         run: |
           npm run typecheck
+          node --test scripts/*.test.mjs
           npm run build
 
       - name: Sync Capacitor
         run: npx cap sync android
 
-      - name: Build signed release APK
+      - name: Test and build both signed release variants
         working-directory: android
         env:
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          ORG_GRADLE_PROJECT_MYKET_PUBLIC_KEY: ${{ vars.MYKET_PUBLIC_KEY || secrets.MYKET_PUBLIC_KEY }}
+          ORG_GRADLE_PROJECT_BAZAAR_PUBLIC_KEY: ${{ vars.BAZAAR_PUBLIC_KEY || secrets.BAZAAR_PUBLIC_KEY }}
         run: |
+          for name in KEYSTORE_PASSWORD KEY_ALIAS KEY_PASSWORD ORG_GRADLE_PROJECT_MYKET_PUBLIC_KEY ORG_GRADLE_PROJECT_BAZAAR_PUBLIC_KEY; do
+            if [[ -z "${!name//[[:space:]]/}" ]]; then
+              echo "::error::Missing release configuration: $name"
+              exit 1
+            fi
+          done
           chmod +x gradlew
-          ./gradlew assembleRelease --no-daemon
+          ./gradlew :app:testMyketReleaseUnitTest :app:testBazaarReleaseUnitTest :app:assembleMyketRelease :app:assembleBazaarRelease --no-daemon
 
-      - name: Verify the APK is signed
-        working-directory: android/app/build/outputs/apk/release
+      - name: Verify and stage each store's APK
+        id: candidates
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          VERSION: ${{ steps.version.outputs.version }}
         run: |
-          APK="$(ls *.apk | head -n1)"
-          "$ANDROID_SDK_ROOT/build-tools/34.0.0/apksigner" verify --print-certs "$APK" > /dev/null
-          echo "Signed APK: $APK"
-          echo "APK_PATH=$PWD/$APK" >> "$GITHUB_ENV"
+          set -o pipefail
+          expected_signer="$(keytool -exportcert -keystore "$KEYSTORE_PATH" -alias "$KEY_ALIAS" -storepass:env KEYSTORE_PASSWORD | sha256sum | cut -d ' ' -f 1)"
+          for store in myket bazaar; do
+            apk="android/app/build/outputs/apk/$store/release/app-$store-release.apk"
+            bash scripts/verify-release-apk.sh "$store" "$apk" "$VERSION" "$expected_signer"
+            candidate="release-candidates/birthday-reminder-$VERSION-$store-release.apk"
+            mkdir -p release-candidates
+            cp "$apk" "$candidate"
+            echo "${store}_apk=$candidate" >> "$GITHUB_OUTPUT"
+          done
+
+      - name: Upload Myket candidate
+        uses: actions/upload-artifact@v4
+        with:
+          name: birthday-reminder-myket-release-${{ steps.version.outputs.version }}
+          path: ${{ steps.candidates.outputs.myket_apk }}
+          if-no-files-found: error
+
+      - name: Upload Bazaar candidate for manual submission
+        uses: actions/upload-artifact@v4
+        with:
+          name: birthday-reminder-bazaar-release-${{ steps.version.outputs.version }}
+          path: ${{ steps.candidates.outputs.bazaar_apk }}
+          if-no-files-found: error
 
       - name: Render release notes
         # On a tag push we always publish; on a manual run it follows the input.
@@ -138,29 +174,27 @@ jobs:
         env:
           MYKET_ACCESS_TOKEN: ${{ secrets.MYKET_ACCESS_TOKEN }}
           MYKET_ROLLOUT: ${{ inputs.rollout }}
+          MYKET_APK: ${{ steps.candidates.outputs.myket_apk }}
         run: |
           if [ -z "$MYKET_ACCESS_TOKEN" ]; then
-            echo "::warning::MYKET_ACCESS_TOKEN is not set - skipping publish. Add the secret and re-run."
-            exit 0
+            echo "::error::MYKET_ACCESS_TOKEN is required to submit to Myket. The signed candidates are available in this run's artifacts."
+            exit 1
           fi
           node scripts/publish-myket.mjs \
-            --apk "$APK_PATH" \
+            --apk "$MYKET_APK" \
             --notes-file release-notes.md \
             --rollout "$MYKET_ROLLOUT" \
             --yes \
             ${{ inputs.manual_publish && '--manual' || '' }}
 
-      - name: Upload APK artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: birthday-reminder-release-apk-${{ steps.version.outputs.version }}
-          path: android/app/build/outputs/apk/release/*.apk
-
       - name: Create GitHub release
         if: github.ref_type == 'tag'
         uses: softprops/action-gh-release@v2
         with:
-          files: android/app/build/outputs/apk/release/*.apk
+          files: |
+            ${{ steps.candidates.outputs.myket_apk }}
+            ${{ steps.candidates.outputs.bazaar_apk }}
+          fail_on_unmatched_files: true
           body_path: release-notes.md
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

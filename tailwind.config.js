@@ -1,3 +1,10 @@
+import colors from 'tailwindcss/colors';
+
+const themed = name => Object.fromEntries(Object.entries(colors[name]).map(([shade, hex]) => {
+  const rgb = hex.match(/\w\w/g).map(value => parseInt(value, 16)).join(' ');
+  return [shade, `rgb(var(--${name}-${shade}, ${rgb}) / <alpha-value>)`];
+}));
+
 /** @type {import('tailwindcss').Config} */
 export default {
   darkMode: ['class'],
@@ -13,6 +20,8 @@ export default {
         sm: 'calc(var(--radius) - 4px)',
       },
       colors: {
+        rose: themed('rose'),
+        orange: themed('orange'),
         border: 'hsl(var(--border))',
         input: 'hsl(var(--input))',
         ring: 'hsl(var(--ring))',

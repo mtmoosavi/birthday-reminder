@@ -2,8 +2,9 @@ import { readData } from '@/lib/backupStorage';
 import { Capacitor } from '@capacitor/core';
 import { LocalNotifications } from '@capacitor/local-notifications';
 import { ensureNotificationPermission } from './notifications';
+import { tr } from './language';
 
-export type Habit = { id: string; notificationId: number; title: string; target: number; reminder: string | null; counts: Record<string, number>; time?: string; water?: boolean };
+export type Habit = { id: string; notificationId: number; title: string; target: number; reminder: string | null; counts: Record<string, number>; startDate?: string; time?: string; water?: boolean };
 export function habitTime(habit: Habit): string | null { const time = habit.time ?? habit.reminder; return time && /^([01]\d|2[0-3]):[0-5]\d$/.test(time) ? time : null; }
 export function isWaterHabit(habit: Habit): boolean { return habit.water ?? /(?:نوشیدن\s*آب|آب\s*خوردن|drinking\s*water|drink\s*water)/i.test(habit.title); }
 export const habitKey = 'extra-habits';
@@ -30,9 +31,9 @@ export function syncHabitReminders(habits: Habit[], request = false): Promise<st
       if (previous.length) await LocalNotifications.cancel({ notifications: previous.map(item => ({ id: item.id })) });
       if (!enabled.length) return null;
       if (permission !== 'granted') return 'برای یادآوری عادت‌ها، اجازه اعلان را فعال کنید.';
-      if (Capacitor.getPlatform() === 'android') await LocalNotifications.createChannel({ id: 'habits', name: 'یادآوری عادت‌ها', importance: 4, vibration: true });
+      if (Capacitor.getPlatform() === 'android') await LocalNotifications.createChannel({ id: 'habits', name: tr('یادآوری عادت‌ها'), importance: 4, vibration: true });
       const available = Capacitor.getPlatform() === 'ios' ? Math.max(0, 64 - (pending.notifications.length - previous.length)) : 500;
-      const notifications = enabled.slice(0, available).map(habit => { const [hour, minute] = habit.reminder!.split(':').map(Number); return { id: habit.notificationId, title: 'یادآوری عادت', body: habit.title, ...(Capacitor.getPlatform() === 'android' ? { channelId: 'habits', smallIcon: 'ic_stat_birthday' } : {}), schedule: { on: { hour, minute }, allowWhileIdle: true }, extra: { kind: 'habit', habitId: habit.id } }; });
+      const notifications = enabled.slice(0, available).map(habit => { const [hour, minute] = habit.reminder!.split(':').map(Number); return { id: habit.notificationId, title: tr('یادآوری عادت'), body: habit.title, ...(Capacitor.getPlatform() === 'android' ? { channelId: 'habits', smallIcon: 'ic_stat_birthday' } : {}), schedule: { on: { hour, minute }, allowWhileIdle: true }, extra: { kind: 'habit', habitId: habit.id } }; });
       if (notifications.length) await LocalNotifications.schedule({ notifications });
       return notifications.length < enabled.length ? 'فضای اعلان برای همه یادآوری‌ها کافی نیست.' : null;
     } catch { return 'ثبت یادآوری عادت‌ها ممکن نشد؛ تنظیمات اعلان را بررسی کنید.'; }

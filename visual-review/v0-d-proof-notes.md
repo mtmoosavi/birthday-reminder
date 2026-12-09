@@ -1,0 +1,13 @@
+# V0-D first proof · review notes
+
+The first-proof limitations below are retained as history. The remaining V0-D visual boards and current review limits are now documented in [V0-D-HANDOFF.md](V0-D-HANDOFF.md). The compact header correction remains the accepted starting point.
+
+The [editable HTML sheet](v0-d-proof.html) and [rendered sheet](28-v0-d-first-proof.png) are a first proof, not completion of V0-D or an implementation. The three 720-pixel viewports share the dashed birthday row, so its displacement follows dial growth. The floating navigation follows the existing 44px circular targets, pill, shadow and gradient selection. Icons are labeled on the sheet. The proof uses Vazirmatn and separately typeset fixture labels; 11:45 corresponds to a left-pointing minute hand and an hour hand 7.5 degrees before 12. The dial and foreground text use the same 50% center.
+
+Owner correction: the compact state aligns date, clock and weather in one top row, as in the supplied reference. The mid-drag and expanded frames show the clock below the date row and the shared birthday row displaced downward. These are static frames; the transition between them still needs a motion prototype.
+
+The colors are design approximations based on `src/lib/theme.ts` and `src/index.css`, not a finished token library. `light`, `dark`, `garden` and `twilight` remain separate existing IDs; the custom visual reference is not assigned an ID. Android's current widget background is the fixed `#FFF8F4` with `#FFE1DF` stroke in `today_widget_background.xml`, so matching widget colors needs explicit implementation rather than assuming it already follows the app theme. Reward and completion roles, contrast measurement, restore and legacy selection checks remain for the design and implementation passes.
+
+The accessible expand/collapse control and reduced-motion behavior are described, not interactive in this sheet. The proof has not been validated at 200% text or in a full English layout. It does not yet include the remaining screen and widget boards, actual-size launcher checks, interaction and failure states, progress/reward frames, or the Figcraft component/prototype handoff. No new setting is introduced: clock expansion is a Today interaction, while celebrations are intended to live in Appearance & language; no duplicate setting was added.
+
+Visual comparisons should use the approved agenda-first board and existing navigation. The sheet is a draft and does not establish owner approval, pricing policy, or native widget behavior. Review the initial geometry before expanding the remaining V0-D boards.

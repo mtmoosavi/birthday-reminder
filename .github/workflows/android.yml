@@ -39,17 +39,28 @@ jobs:
       - name: Type-check and build web assets
         run: |
           npm run typecheck
+          node --test scripts/*.test.mjs
           npm run build
 
       - name: Sync Capacitor
         run: npx cap sync android
 
-      - name: Build debug APK
+      - name: Test and build both debug variants
         working-directory: android
-        run: chmod +x gradlew && ./gradlew assembleDebug --no-daemon
+        run: |
+          chmod +x gradlew
+          ./gradlew :app:testMyketDebugUnitTest :app:testBazaarDebugUnitTest :app:assembleMyketDebug :app:assembleBazaarDebug --no-daemon
 
-      - name: Upload APK
+      - name: Upload Myket debug APK
         uses: actions/upload-artifact@v4
         with:
-          name: birthday-reminder-debug-apk
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          name: birthday-reminder-myket-debug-apk
+          path: android/app/build/outputs/apk/myket/debug/app-myket-debug.apk
+          if-no-files-found: error
+
+      - name: Upload Bazaar debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: birthday-reminder-bazaar-debug-apk
+          path: android/app/build/outputs/apk/bazaar/debug/app-bazaar-debug.apk
+          if-no-files-found: error

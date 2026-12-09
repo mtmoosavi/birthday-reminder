@@ -1,10 +1,13 @@
 # یادآور تولد — Birthday Reminder
 
-یک برنامه‌ی زیبا و کاملاً آفلاین برای یادآوری تولد عزیزان، با **تقویم شمسی
+یک برنامه‌ی زیبا برای یادآوری آفلاین تولد عزیزان، با **تقویم شمسی
 (جلالی)** و **اعلان‌های بومی اندروید**.
 
-A beautiful, fully-offline birthday reminder with a **Shamsi (Jalali) calendar**
-and **native Android notifications**.
+A birthday reminder with a **Shamsi (Jalali) calendar** and **native Android notifications**.
+Core reminders work offline. Android users can optionally connect Google Drive for
+encrypted backup and restore; the separate manual file and document-picker backups remain available.
+See [`docs/DRIVE_BACKUP_SETUP.md`](docs/DRIVE_BACKUP_SETUP.md) for setup, recovery,
+retention limits, and device-testing requirements.
 
 ## امکانات / Features
 
@@ -16,7 +19,7 @@ and **native Android notifications**.
 - **رابط فارسی RTL** — کاملاً راست‌چین با فونت وزیرمتن
 - **تولد امروز و این هفته** — با جشن و افکت کاغذرنگی
 - **محاسبه سن**، **یادداشت برای هر فرد**، **مرتب‌سازی خودکار بر اساس نزدیک‌ترین تولد**
-- **حریم خصوصی** — بدون اینترنت، بدون تبلیغ، بدون ردیاب، بدون سرور
+- **حریم خصوصی** — یادآورها آفلاین هستند و برنامه تبلیغ و ردیاب ندارد
 - **آیکون و اسپلش اختصاصی** از تصویر کیک رنگی
 
 ## پیش‌نیازها / Prerequisites
@@ -26,6 +29,14 @@ and **native Android notifications**.
 - Android SDK (API 34 + Build-Tools 34.0.0)
 
 ## توسعه / Development
+
+Today shows current weather for a city you choose. Use Settings → Today & widget
+to change the city or hide the weather strip. To enable WeatherAPI.com, set
+`VITE_WEATHER_API_KEY` in a local `.env` file or the build environment. Builds
+without a key hide weather. Weather requests are limited to one every six hours
+per installation; city searches are additional requests. Vite embeds the key in
+the app, where it can be extracted, so use a restricted key and monitor usage;
+a server-side proxy is needed to keep a production key secret.
 
 ```bash
 npm install
@@ -154,11 +165,13 @@ CHANGELOG.md                  متن تغییرات هر نسخه (منبع rele
 - `RECEIVE_BOOT_COMPLETED` — حفظ یادآورها بعد از ری‌استارت
 - `VIBRATE` — لرزش اعلان
 
-**برنامه دسترسی اینترنت، موقعیت مکانی، مخاطبین، حافظه یا دوربین ندارد.**
+برنامه برای امکانات اختیاری آنلاین مانند پشتیبان گوگل درایو به اینترنت دسترسی دارد؛
+یادآوری‌های اصلی بدون اینترنت کار می‌کنند.
 
 ## حریم خصوصی
 
-هیچ داده‌ای جمع‌آوری یا ارسال نمی‌شود. همه چیز روی گوشی شما می‌ماند.
+اطلاعات به‌صورت محلی نگهداری می‌شوند؛ در صورت فعال‌سازی پشتیبان گوگل درایو،
+نسخهٔ رمزگذاری‌شده به حساب گوگل انتخاب‌شده ارسال می‌شود.
 متن کامل: [`docs/PRIVACY_POLICY.md`](docs/PRIVACY_POLICY.md)
 
 ## تکنولوژی / Tech stack

@@ -2,6 +2,7 @@ import { readData, writeData } from '@/lib/backupStorage';
 import { Capacitor, registerPlugin } from '@capacitor/core';
 import { LocalNotifications } from '@capacitor/local-notifications';
 import { ensureChannel, ensureNotificationPermission } from './notifications';
+import { getLanguage, tr } from './language';
 
 export interface Person {
   id: string;
@@ -65,7 +66,7 @@ async function schedulePeopleNotifications(people: Person[], request: boolean) {
       return Array.from({ length: 8 }, (_, index) => {
         const at = new Date(when);
         at.setDate(at.getDate() + index * person.interval);
-        return { id: 1_000_000_000 + (Math.abs(hash) % 125_000_000) * 8 + index, title: `💛 یادی از ${person.name}`, body: person.kind === 'visit' ? 'وقتشه بهش سر بزنی.' : 'وقتشه احوالش رو بپرسی.', schedule: { at, allowWhileIdle: true }, extra: { kind: 'contact', personId: person.id } };
+        return { id: 1_000_000_000 + (Math.abs(hash) % 125_000_000) * 8 + index, title: getLanguage() === 'en' ? `💛 Check in with ${person.name}` : `💛 یادی از ${person.name}`, body: person.kind === 'visit' ? tr('وقتشه بهش سر بزنی.') : tr('وقتشه احوالش رو بپرسی.'), schedule: { at, allowWhileIdle: true }, extra: { kind: 'contact', personId: person.id } };
       });
     });
     notifications.sort((first, second) => first.schedule.at.getTime() - second.schedule.at.getTime());

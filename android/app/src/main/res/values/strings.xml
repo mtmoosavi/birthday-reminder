@@ -5,4 +5,5 @@
     <string name="package_name">com.mtmoosavi.birthdayreminder</string>
     <string name="custom_url_scheme">com.mtmoosavi.birthdayreminder</string>
     <string name="drive_backup_work">Google Drive backup</string>
+    <string name="widget_name">امروز · Today</string>
 </resources>

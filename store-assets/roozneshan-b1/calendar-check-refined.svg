@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+<title>روزنشان — refined calendar check concept</title>
+<rect width="512" height="512" fill="#fbf5e9"/>
+<!-- The sheet behind gives the page a quiet, dimensional turn. -->
+<path d="M151 113 H377 Q397 113 397 134 V362 Q397 390 369 390 H165 Q149 390 140 379" fill="none" stroke="#ac102b" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"/>
+<!-- A single continuous curved leaf. -->
+<path d="M153 113 Q134 113 130 133 L106 268 Q97 319 76 354 Q69 367 88 367 H332 Q353 367 360 347 Q381 286 397 134" fill="#fbf5e9" stroke="#ac102b" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"/>
+<!-- Five dates frame the check, with generous separation at small sizes. -->
+<g fill="#ac102b"><circle cx="174" cy="185" r="10"/><circle cx="236" cy="185" r="10"/><circle cx="298" cy="185" r="10"/><circle cx="159" cy="257" r="10"/><circle cx="300" cy="257" r="10"/></g>
+<path d="M205 255 L225 275 L266 230" fill="none" stroke="#ac102b" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

@@ -1,13 +1,41 @@
 export type Language = 'fa' | 'en';
 const key = 'birthday-reminder-language';
 const english: Record<string, string> = {
+  'ویجت صفحه اصلی': 'Home screen widget', 'بخش‌های اضافی ویجت': 'Extra widget sections',
+  'ویجت همیشه بخش امروز را نشان می‌دهد. برای دیدن بخش‌های بیشتر، ارتفاع ویجت را افزایش دهید.': 'The widget always shows Today. Resize it vertically to see more sections.',
+  'بخش‌های دلخواه را انتخاب کنید. عنوان موارد انتخابی ممکن است روی صفحه اصلی دیده شود.': 'Choose which sections to add. Item titles may be visible on your home screen.',
+  'افزودن بخش‌ها با نسخه کامل امکان‌پذیر است.': 'Extra sections are included in the full version.',
+  'ذخیره تنظیمات ویجت ممکن نشد.': 'Could not save widget settings.',
+  'آب‌وهوا': 'Weather', 'برای دیدن وضعیت فعلی، شهری انتخاب کنید.': 'Choose a city for current conditions.',
+  'انتخاب شهر': 'Choose city', 'تغییر شهر': 'Change city', 'نام شهر': 'City name', 'حذف شهر': 'Remove city',
+  'نمایش آب‌وهوا در صفحه امروز': 'Show weather on Today', 'شهری انتخاب نشده است.': 'No city selected.',
+  'در حال جست‌وجوی شهرها…': 'Searching for cities…', 'جست‌وجو انجام نشد. دوباره تلاش کنید.': 'Search failed. Try again.', 'شهری پیدا نشد.': 'No cities found.',
+  'در حال دریافت آب‌وهوا…': 'Loading weather…', 'آب‌وهوا در دسترس نیست.': 'Weather unavailable.', 'آب‌وهوا در نوبت به‌روزرسانی بعدی دریافت می‌شود.': 'Weather will load at the next refresh.', 'آخرین وضعیت ذخیره‌شده': 'Last saved reading',
+  'به‌روزرسانی آب‌وهوا': 'Refresh weather', 'داده‌های آب‌وهوا:': 'Weather data:',
+  'صاف': 'Clear', 'نیمه‌ابری': 'Partly cloudy', 'ابری': 'Overcast', 'مه‌آلود': 'Foggy', 'نم‌نم باران': 'Drizzle', 'بارانی': 'Rain', 'برفی': 'Snow', 'رعدوبرق': 'Thunderstorms', 'وضعیت نامشخص': 'Conditions unknown',
+  'بیشتر': 'More', 'انتقال به بالا': 'Move up', 'انتقال به پایین': 'Move down', 'جایگاه': 'Position',
+  'زمان‌بندی امروز': "Today's schedule", 'برنامه زمان‌دار دیگری برای امروز نیست.': 'No more timed items today.', 'انجام شده': 'Completed',
+  'یادآوری روز تولد عزیزان': 'Reminders for birthdays', '🎂 یادآور تولد فعال است': '🎂 Birthday Reminder is on',
+  'این یک اعلان آزمایشی است — یادآورهای واقعی در زمان مقرر ارسال می‌شوند.': 'This is a test. Reminders will appear at the times you choose.',
+  'یادآوری تقویم': 'Calendar reminder', 'یادآوری عادت‌ها': 'Habit reminders', 'یادآوری عادت': 'Habit reminder',
+  'یادآوری یادداشت‌ها': 'Note reminders', 'یادآوری یادداشت': 'Note reminder', 'یادداشت خود را ببینید': 'Open your note.',
+  'وقتشه بهش سر بزنی.': 'Time to visit.', 'وقتشه احوالش رو بپرسی.': 'Time to check in.',
+  'فضای اعلان برای همه یادآوری‌ها کافی نیست.': 'There is not enough notification space for every reminder.',
+  'برای یادآوری تقویم، اجازه اعلان را فعال کنید.': 'Allow notifications to receive calendar reminders.',
+  'ثبت یادآوری تقویم ممکن نشد؛ تنظیمات اعلان را بررسی کنید.': 'Could not set the calendar reminder. Check notification settings.',
+  'ظاهر برنامه': 'Appearance', 'همه پوسته‌ها رایگان هستند و بدون اینترنت کار می‌کنند.': 'All themes are free and work offline.', 'روشن کلاسیک': 'Classic light', 'تیره کلاسیک': 'Classic dark', 'باغ': 'Garden', 'گرگ‌ومیش': 'Twilight', 'کاشی‌کاری': 'Tilework', 'رایگان': 'Free', 'انتخاب شده': 'Selected',
+  'برای دیدن آمار، ویرایش یا حذف، عادت را نگه دارید.': 'Press and hold a habit to see insights, edit or delete it.',
+  'آمار عادت': 'Habit insights', 'پیاپی فعلی': 'Current streak (days)', 'بهترین پیاپی': 'Best streak (days)', 'موفقیت این ماه شمسی': 'This Shamsi month', 'موفقیت امسال شمسی': 'This Shamsi year',
+  'شروع تخمینی از اولین روز ثبت‌شده:': 'Estimated start from first recorded day:', 'شروع عادت:': 'Habit started:', 'تاریخ شروع مشخص نیست؛ هنوز سابقه‌ای ثبت نشده است.': 'Start date unknown; no history has been recorded yet.',
+  'روزهای گذشته بدون ثبت، ناموفق‌اند. امروز فقط در صورت رسیدن به هدف حساب می‌شود؛ در غیر این صورت پیوستگی دیروز حفظ می‌شود. روزهای آینده حساب نمی‌شوند. درصدها از شروع عادت و بر اساس روزهای موفق تقسیم بر روزهای محاسبه‌شده‌اند.': 'Past days without a record count as unsuccessful. Today counts only after the target is met; otherwise yesterday’s streak remains. Future days are excluded. Rates are successful days divided by counted days since the habit started.',
+  'هدف فعلی برای همه روزها استفاده می‌شود؛ تغییرات گذشته هدف و روزهای پیش از اولین ثبت برای عادت‌های قدیمی موجود نیستند.': 'The current target is used for every day. Past target changes and days before the first record of older habits are unavailable.',
   'شنبه': 'Saturday', 'یکشنبه': 'Sunday', 'دوشنبه': 'Monday', 'سه‌شنبه': 'Tuesday', 'چهارشنبه': 'Wednesday', 'پنجشنبه': 'Thursday', 'جمعه': 'Friday',
   'صبح': 'Dawn', 'ظهر': 'Noon', 'عصر': 'Afternoon', 'مغرب': 'Sunset', 'عشا': 'Night', 'هفته': 'Week', 'ماه': 'Month', 'سال': 'Year', 'انتخاب سال': 'Choose year', 'انتخاب ماه': 'Choose month', 'انتخاب روز': 'Choose day', 'امروز!': 'Today!', 'فردا': 'Tomorrow', 'روز تولد': 'Birthday',
   'خوانده شده': 'Completed', 'قضا خوانده شد': 'Made up', 'ثبت نشده': 'Not recorded', 'قضا': 'Missed', 'سر زدن': 'Visit', 'تماس': 'Call', '• یادآوری فعال': '• Reminder on',
   'این عادت و تاریخچه آن حذف شود؟': 'Delete this habit and its history?', 'این کار حذف شود؟': 'Delete this task?', 'این لیست حذف شود؟': 'Delete this list?',
   'ساله شد!': 'years old!', 'روز دیگر': 'days left', 'روز قبل': 'days before', 'زیرکار': 'subtasks',
   'ثبت ایده‌ها و یادداشت‌های روزانه': 'Capture ideas and daily notes', 'کارها و زیرکارهای روزانه': 'Daily tasks and subtasks', 'هدف روزانه، پیگیری و یادآوری': 'Daily goals, tracking and reminders', 'چک‌لیست‌های قابل استفاده دوباره': 'Reusable checklists',
-  '۲۹٬۰۰۰ تومان': '29,000 tomans', '۱۰۰٬۰۰۰ تومان': '100,000 tomans',
+  '۵۹٬۰۰۰ تومان': '59,000 tomans', '۱۷۹٬۰۰۰ تومان': '179,000 tomans',
   'در حال ارتباط با فروشگاه...': 'Connecting to the store...', 'خرید با موفقیت ثبت شد.': 'Purchase completed.', 'اتصال به فروشگاه یا تکمیل خرید ممکن نشد. دوباره تلاش کنید.': 'Could not complete the purchase. Try again.', 'در حال بررسی خریدها...': 'Checking purchases...', 'خریدها بررسی شدند.': 'Purchases checked.', 'بازیابی خرید ممکن نشد. اتصال فروشگاه را بررسی کنید.': 'Could not restore purchases. Check the store connection.', 'کد دسترسی فعال شد.': 'Access code activated.', 'کد دسترسی معتبر نیست یا منقضی شده است.': 'Access code is invalid or expired.',
   'این یادداشت حذف شود؟': 'Delete this note?', 'حذف برجستگی': 'Remove highlight', 'برجسته کردن': 'Highlight', '(اختیاری)': '(optional)',
   'ساعت معتبری انتخاب کنید.': 'Choose a valid time.', 'زمان یادآوری باید در آینده باشد.': 'The reminder must be in the future.', 'ذخیره رویداد ممکن نشد.': 'Could not save the event.',
@@ -20,10 +48,15 @@ const english: Record<string, string> = {
   'اجازه اعلان رد شده است': 'Notification permission denied', 'اجازه اعلان داده نشده': 'Notification permission not granted', 'برای دریافت یادآورها، از تنظیمات گوشی > برنامه‌ها > یادآور تولد، اجازه اعلان را فعال کنید.': 'To receive reminders, enable notifications in your phone settings.', 'برای اینکه یادآورها به گوشی شما ارسال شوند، اجازه اعلان لازم است.': 'Notification permission is needed to send reminders.', 'هنوز تولدی ذخیره نشده است.': 'No birthdays saved yet.',
   'یادآور تولد': 'Birthday Reminder', 'هیچ روز خاصی را از دست نده': 'Never miss a special day',
   'تنظیمات': 'Settings', 'بازگشت': 'Back', 'بازگشت به صفحه': 'Back to page', 'بستن': 'Close',
-  'تولدها': 'Birthdays', 'یادی از دیگران': 'Keep in touch', 'نماز': 'Prayers', 'صفحات بیشتر': 'More pages', 'تقویم': 'Calendar', 'یادداشت‌ها': 'Notes', 'کارها': 'Tasks', 'عادت‌ها': 'Habits', 'لیست‌ها': 'Lists',
+  'تولدها': 'Birthdays', 'یادآورها و اعلان‌ها': 'Reminders & notifications', 'ظاهر و زبان': 'Appearance & language', 'امروز و ابزارک': 'Today & widget', 'پیش‌فرض یادآوری تولدها': 'Birthday reminder defaults', 'استفاده از پیش‌فرض تولدها': 'Use birthday defaults', 'دلخواه': 'Custom', 'خاموش': 'Off', 'یادآوری خاموش است': 'Reminders are off', 'زمانی انتخاب نشده است': 'No reminder times selected',
+  'یادی از دیگران': 'Keep in touch', 'نماز': 'Prayers', 'صفحات بیشتر': 'More pages', 'فروشگاه': 'Shop', 'تقویم': 'Calendar', 'یادداشت‌ها': 'Notes', 'کارها': 'Tasks', 'عادت‌ها': 'Habits', 'لیست‌ها': 'Lists',
+  'امروز': 'Today', 'امروز شمسی': 'Shamsi Today', 'زمان فعلی': 'Current time', 'برنامه بعدی': 'Up next', 'باز کردن تقویم': 'Open calendar', 'افزودن رویداد': 'Add event', 'تولدهای پیش رو': 'Upcoming birthdays', 'تا یک هفته آینده تولدی نیست.': 'No birthdays in the next seven days.', 'برنامه‌های امروز': "Today's events", 'امروز برنامه‌ای ثبت نشده است.': 'No events today.', 'کارهای باز': 'Open tasks', 'کار بازی ندارید.': 'No open tasks.', 'عادت‌های امروز': "Today's habits", 'مشاهده همه': 'View all', 'مورد دیگر': 'more',
   'افزودن تولد': 'Add birthday', 'تولد جدید': 'New birthday', 'ذخیره تولد': 'Save birthday', 'هنوز تولدی ثبت نشده': 'No birthdays yet', 'اولین تولد را اضافه کنید و جشن بگیرید!': 'Add your first birthday and celebrate!',
+  'ویرایش تولد': 'Edit birthday', 'ذخیره تغییرات': 'Save changes', 'حذف تولد': 'Delete birthday', 'این تولد و یادآورهای آن حذف شود؟': 'Delete this birthday and its reminders?',
+  'این تاریخ معتبر نیست. روز معتبر را انتخاب کنید.': 'This date is invalid. Choose a valid day.', 'تاریخ نامعتبر': 'Invalid date', 'در سال‌های غیرکبیسه، تولد و یادآورها بر اساس ۲۹ اسفند هستند.': 'In non-leap years, the birthday and its reminders are based on Esfand 29.',
+  'زمان یادآوری بعدی': 'Next reminder time', 'به‌روزرسانی اعلان‌های تولد انجام نشد. تنظیمات اعلان را بررسی کنید.': 'Could not update birthday notifications. Check your notification settings.',
   'نام': 'Name', 'تاریخ تولد (شمسی)': 'Birthday (Persian calendar)', 'یادداشت (اختیاری)': 'Note (optional)', 'زمان‌های یادآوری': 'Reminder times', 'ساعت اعلان': 'Notification time',
-  'آزمایش اعلان': 'Test notification', 'ارسال اعلان آزمایشی': 'Send test notification', 'مدیریت یادآورها و اعلان‌ها': 'Manage reminders and notifications', 'داده‌ها': 'Data', 'حذف همه تولدها': 'Delete all birthdays', 'بله، حذف کن': 'Yes, delete', 'انصراف': 'Cancel',
+  'آزمایش اعلان': 'Test notification', 'ارسال اعلان آزمایشی': 'Send test notification', 'مدیریت یادآورها و اعلان‌ها': 'Manage reminders and notifications', 'داده‌ها': 'Data', 'مدیریت داده‌ها': 'Manage data', 'تولدهای ذخیره‌شده': 'Saved birthdays', 'همه تولدهای ذخیره‌شده و یادآورهای زمان‌بندی‌شده آن‌ها حذف می‌شوند. سایر داده‌ها و یادآورها باقی می‌مانند.': 'All saved birthdays and their scheduled reminders will be deleted. Other data and reminders will remain.', 'حذف همه تولدها': 'Delete all birthdays', 'بله، حذف کن': 'Yes, delete', 'انصراف': 'Cancel',
   'پشتیبان و بازیابی': 'Backup and restore', 'ساخت پشتیبان': 'Create backup', 'انتخاب پشتیبان': 'Choose backup', 'بازیابی و جایگزینی': 'Restore and replace', 'فایل معتبر است': 'Backup file is valid', 'تاریخ پشتیبان:': 'Backup date:', 'آخرین پشتیبان ذخیره‌شده:': 'Last saved backup:',
   'یک فایل از اطلاعات برنامه بساز و در جای امن نگه دار. این فایل شامل یادداشت‌ها و پیوست‌های آن‌هاست و رمزگذاری نشده است.': 'Create a backup and keep it somewhere safe. It includes notes and attachments and is not encrypted.',
   'برای نگهداری در Google Drive، هنگام انتخاب محل ذخیره، گوگل درایو را انتخاب کن. پشتیبان‌گیری خودکار نیست.': 'To save to Google Drive, choose it in the file picker. Backups are not automatic.',
@@ -57,8 +90,11 @@ export function getLanguage(): Language {
 }
 
 export function setLanguage(language: Language) {
+  if (language === getLanguage()) return;
   localStorage.setItem(key, language);
-  window.location.reload();
+  document.documentElement.lang = language;
+  document.documentElement.dir = language === 'fa' ? 'rtl' : 'ltr';
+  window.dispatchEvent(new Event('birthday-reminder-language-changed'));
 }
 
 export function digits(value: string | number): string {

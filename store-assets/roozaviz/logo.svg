@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="128 128 256 256">
+  <title>روزآویز — Roozaviz logo</title>
+  <defs>
+    <linearGradient id="rose-orange" gradientUnits="userSpaceOnUse" x1="139" y1="145" x2="373" y2="374">
+      <stop stop-color="#C51953"/>
+      <stop offset=".52" stop-color="#DC3441"/>
+      <stop offset="1" stop-color="#D64818"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#rose-orange)" d="M172 163h168a33 33 0 0 1 33 33v113a29 29 0 0 1-9 21l-38 36a29 29 0 0 1-20 8H172a33 33 0 0 1-33-33V196a33 33 0 0 1 33-33Z"/>
+  <path fill="#FFB8A1" d="M312 373v-31c0-13 10-23 23-23h36a29 29 0 0 1-7 11l-38 36a29 29 0 0 1-14 7Z"/>
+  <path stroke="#FFBBAD" stroke-opacity=".74" stroke-width="8" d="M140 213h232"/>
+  <path stroke="#C51953" stroke-width="20" stroke-linecap="round" d="M194 170v-25m124 25v-25"/>
+  <path stroke="#FFF7F5" stroke-width="16" stroke-linecap="round" d="M194 165v24m124-24v24"/>
+  <path fill="#FFD893" d="M259 226c4 15 20 23 20 39a23 23 0 1 1-46 0c0-12 10-23 26-39Z"/>
+  <path fill="#FFF7F5" d="M244 297a6 6 0 0 1 6-6h12a6 6 0 0 1 6 6v45a6 6 0 0 1-6 6h-12a6 6 0 0 1-6-6Z"/>
+</svg>

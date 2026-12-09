@@ -39,7 +39,9 @@ public class StoreBillingPlugin extends Plugin {
         JSObject prices = new JSObject();
         for (String sku : PRODUCTS) {
             Purchase purchase = inventory.getPurchase(sku);
-            owned.put(sku, purchase != null && purchase.getPurchaseState() == 0 && getContext().getPackageName().equals(purchase.getPackageName()));
+            boolean purchased = purchase != null && purchase.getPurchaseState() == 0 && getContext().getPackageName().equals(purchase.getPackageName());
+            owned.put(sku, purchased);
+            if ("full_version".equals(sku)) TodayWidgetPlugin.cacheFullVersion(getContext(), purchased);
             SkuDetails details = inventory.getSkuDetails(sku);
             if (details != null) prices.put(sku, details.getPrice());
         }
@@ -71,6 +73,7 @@ public class StoreBillingPlugin extends Plugin {
                 helper.launchPurchaseFlow(getActivity(), sku, (result, purchase) -> {
                     busy = false;
                     if (!result.isSuccess() || purchase == null || purchase.getPurchaseState() != 0 || !sku.equals(purchase.getSku()) || !payload.equals(purchase.getDeveloperPayload()) || !getContext().getPackageName().equals(purchase.getPackageName())) { call.reject("purchase_unsuccessful"); return; }
+                    if ("full_version".equals(sku)) TodayWidgetPlugin.cacheFullVersion(getContext(), true);
                     JSObject response = new JSObject();
                     response.put("sku", sku);
                     call.resolve(response);

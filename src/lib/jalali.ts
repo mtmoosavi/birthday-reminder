@@ -7,13 +7,19 @@ const JALALI_MONTHS = [
   "مهر", "آبان", "آذر", "دی", "بهمن", "اسفند",
 ];
 
-// Convert Gregorian date to Jalali
-export function toJalali(date: Date): { year: number; month: number; day: number } {
-  const parts = new Intl.DateTimeFormat("en-u-ca-persian", {
-    year: "numeric",
-    month: "numeric",
-    day: "numeric",
-  }).formatToParts(date);
+export type JalaliDate = { year: number; month: number; day: number };
+
+const dayMs = 86_400_000;
+const calendar = new Intl.DateTimeFormat("en-u-ca-persian", {
+  year: "numeric",
+  month: "numeric",
+  day: "numeric",
+  timeZone: "UTC",
+});
+const yearStarts = new Map<number, number>();
+
+function parseJalali(date: Date): JalaliDate {
+  const parts = calendar.formatToParts(date);
 
   const value = (type: "year" | "month" | "day") =>
     Number(parts.find((part) => part.type === type)?.value);
@@ -21,82 +27,64 @@ export function toJalali(date: Date): { year: number; month: number; day: number
   return { year: value("year"), month: value("month"), day: value("day") };
 }
 
-// Get days until next birthday
-export function getDaysUntil(
-  birthYear: number,
-  birthMonth: number,
-  birthDay: number,
-  today: { year: number; month: number; day: number }
-): number {
-  // The birth year is intentionally not used: reminders target the next annual
-  // occurrence of the Jalali month/day, not the original date of birth.
-  void birthYear;
-
-  const hasPassed =
-    birthMonth < today.month ||
-    (birthMonth === today.month && birthDay < today.day);
-  const occurrenceYear = today.year + (hasPassed ? 1 : 0);
-
-  const from = jalaliToGregorian(today.year, today.month, today.day);
-  const to = jalaliToGregorian(occurrenceYear, birthMonth, birthDay);
-  const millisecondsPerDay = 24 * 60 * 60 * 1000;
-
-  return Math.round(
-    (Date.UTC(to.year, to.month - 1, to.day) -
-      Date.UTC(from.year, from.month - 1, from.day)) /
-      millisecondsPerDay
-  );
+export function toJalali(date: Date): JalaliDate {
+  const civilDate = new Date(0);
+  civilDate.setUTCFullYear(date.getFullYear(), date.getMonth(), date.getDate());
+  return parseJalali(civilDate);
 }
 
-export function jalaliToGregorian(year: number, month: number, day: number) {
-  let jy = year + 1595;
-  let days = -355668 + 365 * jy + Math.floor(jy / 33) * 8 + Math.floor(((jy % 33) + 3) / 4) + day;
-  days += month < 7 ? (month - 1) * 31 : (month - 7) * 30 + 186;
-
-  let gy = 400 * Math.floor(days / 146097);
-  days %= 146097;
-  if (days > 36524) {
-    gy += 100 * Math.floor(--days / 36524);
-    days %= 36524;
-    if (days >= 365) days++;
+function firstDayOfYear(year: number): number {
+  const cached = yearStarts.get(year);
+  if (cached !== undefined) return cached;
+  let start = Date.UTC(year + 621, 0, 1) / dayMs;
+  let end = Date.UTC(year + 622, 0, 1) / dayMs;
+  while (start < end) {
+    const middle = Math.floor((start + end) / 2);
+    if (parseJalali(new Date(middle * dayMs)).year < year) start = middle + 1;
+    else end = middle;
   }
-  gy += 4 * Math.floor(days / 1461);
-  days %= 1461;
-  if (days > 365) {
-    gy += Math.floor((days - 1) / 365);
-    days = (days - 1) % 365;
-  }
-
-  const monthDays = [31, isGregorianLeapYear(gy) ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
-  let gm = 1;
-  while (gm <= 12 && days >= monthDays[gm - 1]) days -= monthDays[gm++ - 1];
-  return { year: gy, month: gm, day: days + 1 };
+  yearStarts.set(year, start);
+  return start;
 }
 
-/** Jalali (Shamsi) date -> Gregorian Date at local midnight */
+export function daysInJalaliMonth(year: number, month: number): number {
+  if (!Number.isInteger(year) || year < 1 || year > 9999 || !Number.isInteger(month) || month < 1 || month > 12) return 0;
+  if (month <= 6) return 31;
+  if (month <= 11) return 30;
+  return firstDayOfYear(year + 1) - firstDayOfYear(year) - 336;
+}
+
+export function isValidJalaliDate({ year, month, day }: JalaliDate): boolean {
+  return Number.isInteger(day) && day >= 1 && day <= daysInJalaliMonth(year, month);
+}
+
+function civilDay({ year, month, day }: JalaliDate): number {
+  const monthOffset = month <= 6 ? (month - 1) * 31 : 186 + (month - 7) * 30;
+  return firstDayOfYear(year) + monthOffset + day - 1;
+}
+
+/** Jalali date to Gregorian local midnight. */
 export function jalaliToDate(year: number, month: number, day: number): Date {
-  const g = jalaliToGregorian(year, month, day);
-  return new Date(g.year, g.month - 1, g.day);
+  if (!isValidJalaliDate({ year, month, day })) return new Date(NaN);
+  const utc = new Date(civilDay({ year, month, day }) * dayMs);
+  return new Date(utc.getUTCFullYear(), utc.getUTCMonth(), utc.getUTCDate());
 }
 
-/** Today's Jalali date */
-export function todayJalali(): { year: number; month: number; day: number } {
-  return toJalali(new Date());
+export function birthdayOccurrence(birthday: JalaliDate, year: number): JalaliDate | null {
+  if (!isValidJalaliDate(birthday)) return null;
+  const { month, day } = birthday;
+  const lastDay = daysInJalaliMonth(year, month);
+  return lastDay ? { year, month, day: Math.min(day, lastDay) } : null;
 }
 
-/**
- * The next upcoming Gregorian Date for a yearly Jalali month/day.
- * If this year's occurrence already passed, returns next year's.
- */
-export function nextOccurrence(month: number, day: number, from = new Date()): Date {
-  const today = toJalali(from);
-  const hasPassed = month < today.month || (month === today.month && day < today.day);
-  const year = today.year + (hasPassed ? 1 : 0);
-  return jalaliToDate(year, month, day);
-}
-
-function isGregorianLeapYear(year: number): boolean {
-  return year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0);
+export function getDaysUntil(birthday: JalaliDate, today: JalaliDate): number | null {
+  const occurrence = birthdayOccurrence(birthday, today.year);
+  if (!occurrence) return null;
+  const todayDay = civilDay(today);
+  const occurrenceDay = civilDay(occurrence);
+  if (occurrenceDay >= todayDay) return occurrenceDay - todayDay;
+  const next = birthdayOccurrence(birthday, today.year + 1);
+  return next ? civilDay(next) - todayDay : null;
 }
 
 export function getMonthName(month: number): string {

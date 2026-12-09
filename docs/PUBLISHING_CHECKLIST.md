@@ -19,13 +19,14 @@ npm run cap:sync
 
 # ۳) ساخت APK امضاشده برای انتشار
 cd android
-./gradlew.bat assembleRelease
-# خروجی: android/app/build/outputs/apk/release/app-release.apk
+./gradlew.bat :app:assembleMyketRelease :app:assembleBazaarRelease
+# مایکت: android/app/build/outputs/apk/myket/release/app-myket-release.apk
+# بازار: android/app/build/outputs/apk/bazaar/release/app-bazaar-release.apk
 ```
 
 ## برای آپلود در بازار / مایکت
 
-- [ ] فایل `app-release.apk` را آپلود کنید
+- [ ] فایل امضاشدهٔ `myket` را در مایکت و فایل امضاشدهٔ `bazaar` را در بازار آپلود کنید
 - [ ] آیکون ۵۱۲×۵۱۲ (`public/icon-512.png`)
 - [ ] تصویر کاور ۱۰۲۴×۵۰۰
 - [ ] حداقل ۲ اسکرین‌شات
@@ -41,7 +42,7 @@ cd android
 
 ```powershell
 # محلی: ساخت نسخه‌ی امضاشده و ارسال برای بررسی
-.\scripts\build-offline.ps1 -Variant release
+.\scripts\build-offline.ps1 -Store myket -Variant release
 npm run publish:myket -- --notes "بهبود سرعت و رفع اشکال ها"
 
 # وضعیت بسته‌ها
@@ -50,6 +51,7 @@ npm run publish:myket:status
 
 - [ ] Secretهای مخزن تنظیم شده‌اند: `MYKET_ACCESS_TOKEN`، `KEYSTORE_BASE64`،
       `KEYSTORE_PASSWORD`، `KEY_ALIAS`، `KEY_PASSWORD`
+- [ ] کلید عمومی پرداخت هر فروشگاه در Actions تنظیم شده است: `MYKET_PUBLIC_KEY` و `BAZAAR_PUBLIC_KEY`
 - [ ] فایل `.myket-token` (برای اجرای محلی) ساخته شده و کامیت نشده است
 - [ ] هر انتشار با تگ `v*` یا از تب Actions پیکربندی شده است
 

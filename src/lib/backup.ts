@@ -1,5 +1,6 @@
 import { Capacitor, registerPlugin } from '@capacitor/core';
 import { loadSettings } from './settings';
+import { isThemeId } from './theme';
 import { syncScheduledNotifications, type Birthday } from './notifications';
 import { loadPeople, syncPeopleNotifications } from './people';
 import { loadHabits, syncHabitReminders } from './habits';
@@ -17,7 +18,7 @@ const reminder = (value: unknown) => object(value) && typeof value.enabled === '
 
 function validRecord(key: BackupKey, value: unknown): boolean {
   if (!object(value) || typeof value.id !== 'string') return false;
-  if (key === 'birthday-reminders') return typeof value.name === 'string' && Number.isFinite(value.year) && Number.isFinite(value.month) && Number.isFinite(value.day) && (value.note === undefined || typeof value.note === 'string') && (value.reminder === undefined || reminder(value.reminder));
+  if (key === 'birthday-reminders') return typeof value.name === 'string' && Number.isFinite(value.year) && Number.isFinite(value.month) && Number.isFinite(value.day) && (value.note === undefined || typeof value.note === 'string') && (value.reminder === undefined || reminder(value.reminder)) && (value.reminderMode === undefined || value.reminderMode === 'default' || value.reminderMode === 'off' || (value.reminderMode === 'custom' && reminder(value.reminder)));
   if (key === 'remember-people') return typeof value.name === 'string' && typeof value.phone === 'string' && Number.isInteger(value.interval) && typeof value.lastContact === 'string';
   if (key === 'extra-notes') return typeof value.title === 'string' && typeof value.text === 'string' && (value.items === undefined || (Array.isArray(value.items) && value.items.every(item))) && (value.attachments === undefined || (Array.isArray(value.attachments) && value.attachments.every(attachment => object(attachment) && typeof attachment.id === 'string' && (attachment.kind === 'image' || attachment.kind === 'audio') && typeof attachment.data === 'string')));
   if (key === 'extra-tasks') return typeof value.title === 'string' && typeof value.text === 'string' && typeof value.done === 'boolean' && Array.isArray(value.subtasks) && value.subtasks.every(item);
@@ -48,7 +49,7 @@ export function validateBackupData(value: unknown): asserts value is BackupData 
   for (const key of keys) {
     if (!Object.prototype.hasOwnProperty.call(data, key) || (data[key] !== null && typeof data[key] !== 'string')) throw new Error('invalid_backup');
     if (data[key] === null) continue;
-    if (key === 'birthday-reminder-theme') { if (data[key] !== 'dark' && data[key] !== 'light') throw new Error('invalid_backup'); continue; }
+    if (key === 'birthday-reminder-theme') { if (!isThemeId(data[key])) throw new Error('invalid_backup'); continue; }
     const parsed: unknown = JSON.parse(data[key] as string);
     if (key === 'birthday-reminder-settings' || key === 'prayer-tracker') {
       if (!object(parsed) || (key === 'prayer-tracker' && (typeof parsed.start !== 'string' || !object(parsed.days)))) throw new Error('invalid_backup');

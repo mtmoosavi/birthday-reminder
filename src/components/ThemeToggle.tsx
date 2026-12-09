@@ -1,17 +1,17 @@
 import { Moon, Sun } from 'lucide-react';
 import { tr } from '@/lib/language';
 import { cn } from '@/lib/utils';
-import type { ThemeMode } from '@/lib/theme';
+import { themeMode, type ThemeId } from '@/lib/theme';
 
 interface ThemeToggleProps {
-  mode: ThemeMode;
+  mode: ThemeId;
   onToggle: () => void;
   className?: string;
 }
 
 /** Minimal icon-only night-mode toggle: a moon in light mode, a sun in dark mode. */
 export function ThemeToggle({ mode, onToggle, className }: ThemeToggleProps) {
-  const isDark = mode === 'dark';
+  const isDark = themeMode(mode) === 'dark';
   return (
     <button
       type="button"

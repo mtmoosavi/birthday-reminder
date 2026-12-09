@@ -1,18 +1,23 @@
 import { readData, writeData } from '@/lib/backupStorage';
 import { tr, digits, getLanguage } from '@/lib/language';
-import { useState, useEffect, useMemo, useCallback } from "react";
-import { Cake, Plus, Bell, Trash2, Sparkles, Gift, Star, Music, PartyPopper, ChevronDown, X, Heart } from "lucide-react";
+import { isDialogBackdropClick } from '@/lib/dialog';
+import { useState, useEffect, useMemo, useCallback, useRef } from "react";
+import { App as NativeApp } from "@capacitor/app";
+import { Cake, Plus, Bell, Pencil, Trash2, Sparkles, Gift, Star, Music, PartyPopper, ChevronDown, X, Heart } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent } from "@/components/ui/card";
 import { SettingsScreen } from "@/components/SettingsScreen";
+import { PageHeading } from "@/components/PageFrame";
+import { BirthdayReminderEditor, reminderSummary } from "@/components/BirthdayReminderEditor";
 import { cn } from "@/lib/utils";
-import { toJalali, getDaysUntil, getMonthName } from "@/lib/jalali";
-import { type ThemeMode } from "@/lib/theme";
+import { toJalali, getDaysUntil, getMonthName, daysInJalaliMonth, isValidJalaliDate, formatJalaliDate } from "@/lib/jalali";
+import { themeMode, type ThemeId } from "@/lib/theme";
 import {
   loadSettings,
   saveSettings,
+  formatTime,
   type ReminderSettings,
 } from "@/lib/settings";
 import {
@@ -21,18 +26,10 @@ import {
   checkNotificationPermission,
   ensureExactAlarmPermission,
   syncScheduledNotifications,
-  cancelAllNotifications,
+  birthdayReminderTimes,
+  effectiveBirthdayReminder,
+  type Birthday,
 } from "@/lib/notifications";
-
-interface Birthday {
-  id: string;
-  name: string;
-  year: number;
-  month: number;
-  day: number;
-  note?: string;
-  reminder?: ReminderSettings;
-}
 
 const STORAGE_KEY = "birthday-reminders";
 
@@ -61,27 +58,36 @@ const MONTHS = [
   "مهر", "آبان", "آذر", "دی", "بهمن", "اسفند",
 ];
 
-const DAYS = Array.from({ length: 31 }, (_, i) => i + 1);
-const YEARS = Array.from({ length: 100 }, (_, i) => 1404 - i);
-
 const CONFETTI_COLORS = ["#f43f5e", "#fb7185", "#f97316", "#fbbf24", "#34d399", "#60a5fa"];
 
 type PickerType = "year" | "month" | "day" | null;
 
-export default function App({ theme, setTheme, showSettings, setShowSettings }: { theme: ThemeMode; setTheme: (theme: ThemeMode) => void; showSettings: boolean; setShowSettings: (show: boolean) => void }) {
-  const [birthdays, setBirthdays] = useState<Birthday[]>(() => readStoredBirthdays().map(b => ({ ...b, reminder: b.reminder ?? { ...loadSettings() } })));
+export default function App({ theme, setTheme, showSettings, setShowSettings, shop }: { theme: ThemeId; setTheme: (theme: ThemeId) => void; showSettings: boolean; setShowSettings: (show: boolean) => void; shop: React.ReactNode }) {
+  const [birthdays, setBirthdays] = useState<Birthday[]>(() => readStoredBirthdays().map(b => b.reminderMode ? b : { ...b, reminderMode: (b.reminder ?? loadSettings()).enabled ? 'custom' : 'off', reminder: b.reminder ?? { ...loadSettings() } }));
   const [name, setName] = useState("");
   const [year, setYear] = useState("");
   const [month, setMonth] = useState("");
   const [day, setDay] = useState("");
   const [note, setNote] = useState("");
   const [showForm, setShowForm] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [dateError, setDateError] = useState(false);
+  const formRef = useRef<HTMLDivElement>(null);
+  const deleteDialogRef = useRef<HTMLDialogElement>(null);
+  const [pendingDelete, setPendingDelete] = useState<Birthday | null>(null);
   const [confetti, setConfetti] = useState<{ id: number; x: number; color: string; delay: number }[]>([]);
   const [activePicker, setActivePicker] = useState<PickerType>(null);
-  const [settings] = useState<ReminderSettings>(() => loadSettings());
+  const [settings, setSettings] = useState<ReminderSettings>(() => loadSettings());
+  const [settingsStart, setSettingsStart] = useState<'list' | 'birthdays'>('list');
   const [permission, setPermission] = useState<string>("prompt");
+  const [resumeCount, setResumeCount] = useState(0);
+  const language = getLanguage();
+  const [reminderSyncFailed, setReminderSyncFailed] = useState(false);
   const [reminderId, setReminderId] = useState<string | null>(null);
-  const [customOffset, setCustomOffset] = useState("");
+  const now = new Date();
+  const today = toJalali(now);
+  const draftDate = { year: Number(year), month: Number(month), day: Number(day) };
+  const validDraft = isValidJalaliDate(draftDate);
 
   useEffect(() => {
     try {
@@ -95,6 +101,13 @@ export default function App({ theme, setTheme, showSettings, setShowSettings }: 
     saveSettings(settings);
   }, [settings]);
 
+  useEffect(() => {
+    const dialog = deleteDialogRef.current;
+    if (!pendingDelete || !dialog || showSettings) return;
+    dialog.showModal();
+    return () => { dialog.close(); };
+  }, [pendingDelete, showSettings]);
+
   // Keep notification permissions and scheduled reminders in sync.
   useEffect(() => {
     if (!isNative) {
@@ -102,89 +115,81 @@ export default function App({ theme, setTheme, showSettings, setShowSettings }: 
       return;
     }
     let active = true;
-    (async () => {
+    const refresh = async () => {
       const current = await checkNotificationPermission();
       if (active) setPermission(current);
-    })();
+    };
+    void refresh();
+    const listener = NativeApp.addListener("appStateChange", ({ isActive }) => {
+      if (isActive && active) void refresh().then(() => { if (active) setResumeCount(value => value + 1); });
+    });
+    return () => {
+      active = false;
+      void listener.then(handle => handle.remove()).catch(() => {});
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!isNative) return;
+    let active = true;
+    void syncScheduledNotifications(birthdays, settings).then(
+      () => { if (active) setReminderSyncFailed(false); },
+      () => { if (active) setReminderSyncFailed(true); },
+    );
     return () => {
       active = false;
     };
-  }, [settings.enabled]);
-
-  useEffect(() => {
-    if (!isNative || permission !== 'granted') return;
-    let cancelled = false;
-    (async () => {
-      if (!cancelled) {
-        await syncScheduledNotifications(birthdays, settings);
-      }
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, [birthdays, settings, permission]);
+  }, [birthdays, settings, resumeCount, language]);
 
   const requestPermission = useCallback(async () => {
     const result = await ensureNotificationPermission();
-    setPermission(result);
     if (result === "granted") {
       await ensureExactAlarmPermission();
     }
+    setPermission(result);
+    setResumeCount(value => value + 1);
   }, []);
 
-  const clearAllBirthdays = useCallback(async () => {
+  const clearAllBirthdays = useCallback(() => {
     setBirthdays([]);
-    await cancelAllNotifications();
   }, []);
 
   const sortedBirthdays = useMemo(() => {
-    const now = new Date();
-    const today = toJalali(now);
-    return [...birthdays].sort((a, b) => {
-      const aDays = getDaysUntil(a.year, a.month, a.day, today);
-      const bDays = getDaysUntil(b.year, b.month, b.day, today);
-      return aDays - bDays;
-    });
-  }, [birthdays]);
+    const date = { year: today.year, month: today.month, day: today.day };
+    return birthdays.map(birthday => ({ birthday, days: getDaysUntil(birthday, date) }))
+      .sort((first, second) => (first.days ?? Infinity) - (second.days ?? Infinity));
+  }, [birthdays, today.year, today.month, today.day]);
+  const upcomingThisWeek = sortedBirthdays.filter((entry): entry is { birthday: Birthday; days: number } => entry.days !== null && entry.days <= 7);
+  const todayBirthdays = upcomingThisWeek.filter(({ days }) => days === 0);
 
-  const upcomingThisWeek = useMemo(() => {
-    const now = new Date();
-    const today = toJalali(now);
-    return sortedBirthdays.filter((b) => {
-      const days = getDaysUntil(b.year, b.month, b.day, today);
-      return days >= 0 && days <= 7;
-    });
-  }, [sortedBirthdays]);
+  const openBirthdayForm = (birthday?: Birthday) => {
+    setName(birthday?.name ?? "");
+    setYear(birthday ? String(birthday.year) : "");
+    setMonth(birthday ? String(birthday.month) : "");
+    setDay(birthday && isValidJalaliDate(birthday) ? String(birthday.day) : "");
+    setNote(birthday?.note ?? "");
+    setDateError(!!birthday && !isValidJalaliDate(birthday));
+    setEditingId(birthday?.id ?? null);
+    setShowForm(true);
+    requestAnimationFrame(() => formRef.current?.scrollIntoView({ block: "start" }));
+  };
 
-  const todayBirthdays = useMemo(() => {
-    const now = new Date();
-    const today = toJalali(now);
-    return birthdays.filter((b) => {
-      const days = getDaysUntil(b.year, b.month, b.day, today);
-      return days === 0;
-    });
-  }, [birthdays]);
-
-  const addBirthday = () => {
-    if (!name.trim() || !year || !month || !day) return;
-
-    const newBirthday: Birthday = {
-      id: Date.now().toString(),
-      name: name.trim(),
-      year: parseInt(year),
-      month: parseInt(month),
-      day: parseInt(day),
-      note: note.trim() || undefined,
-      reminder: { ...settings, daysBefore: [...settings.daysBefore] },
-    };
-
-    setBirthdays([...birthdays, newBirthday]);
-    setName("");
-    setYear("");
-    setMonth("");
-    setDay("");
-    setNote("");
+  const saveBirthday = () => {
+    if (!name.trim() || !validDraft) return;
+    const fields = { ...draftDate, name: name.trim(), note: note.trim() || undefined };
     setShowForm(false);
+    if (editingId !== null) {
+      setBirthdays(current => current.map(birthday => birthday.id === editingId
+        ? { ...birthday, ...fields, note: note === (birthday.note ?? "") ? birthday.note : fields.note }
+        : birthday));
+      return;
+    }
+    const birthday: Birthday = {
+      ...fields,
+      id: crypto.randomUUID?.() ?? Date.now().toString(),
+      reminderMode: 'default',
+    };
+    setBirthdays(current => [...current, birthday]);
 
     // Trigger confetti
     const pieces = Array.from({ length: 12 }, (_, i) => ({
@@ -197,35 +202,31 @@ export default function App({ theme, setTheme, showSettings, setShowSettings }: 
     setTimeout(() => setConfetti([]), 3000);
   };
 
-  const removeBirthday = (id: string) => {
-    setBirthdays(birthdays.filter((b) => b.id !== id));
+  const removeBirthday = () => {
+    if (!pendingDelete) return;
+    setBirthdays(current => current.filter(item => item.id !== pendingDelete.id));
+    if (editingId === pendingDelete.id) setShowForm(false);
+    setPendingDelete(null);
   };
 
-  const getStatus = (b: Birthday) => {
-    const now = new Date();
-    const today = toJalali(now);
-    const days = getDaysUntil(b.year, b.month, b.day, today);
+  const getStatus = (days: number | null) => {
     if (days === 0) return "today";
     if (days === 1) return "tomorrow";
-    if (days <= 7) return "week";
+    if (days !== null && days <= 7) return "week";
     return "later";
-  };
-
-  const getAge = (birthYear: number) => {
-    const now = new Date();
-    const today = toJalali(now);
-    return today.year - birthYear;
   };
 
   const getPickerItems = () => {
     if (activePicker === "year") {
-      return YEARS.map((y) => ({ value: y.toString(), label: `${y}` }));
+      const years = Array.from({ length: 100 }, (_, index) => today.year - index);
+      if (draftDate.year > 0 && draftDate.year <= 9999 && !years.includes(draftDate.year)) years.push(draftDate.year);
+      return years.map(value => ({ value: String(value), label: String(value) }));
     }
     if (activePicker === "month") {
       return MONTHS.map((_, i) => ({ value: (i + 1).toString(), label: getMonthName(i + 1) }));
     }
     if (activePicker === "day") {
-      return DAYS.map((d) => ({ value: d.toString(), label: `${d}` }));
+      return Array.from({ length: daysInJalaliMonth(draftDate.year, draftDate.month) }, (_, index) => ({ value: String(index + 1), label: String(index + 1) }));
     }
     return [];
   };
@@ -233,7 +234,13 @@ export default function App({ theme, setTheme, showSettings, setShowSettings }: 
   const handlePickerSelect = (value: string) => {
     if (activePicker === "year") setYear(value);
     if (activePicker === "month") setMonth(value);
-    if (activePicker === "day") setDay(value);
+    if (activePicker === "day") {
+      setDay(value);
+      setDateError(false);
+    } else if (activePicker && day && !isValidJalaliDate({ ...draftDate, [activePicker]: Number(value) })) {
+      setDay("");
+      setDateError(true);
+    }
     setActivePicker(null);
   };
 
@@ -252,9 +259,14 @@ export default function App({ theme, setTheme, showSettings, setShowSettings }: 
         canShowBanner={isNative}
         birthdayCount={birthdays.length}
         onClearAll={clearAllBirthdays}
-        onBack={() => setShowSettings(false)}
+        onBack={() => { setSettingsStart('list'); setShowSettings(false); }}
         theme={theme}
-        onToggleTheme={() => setTheme(theme === "dark" ? "light" : "dark")}
+        onToggleTheme={() => setTheme(themeMode(theme) === "dark" ? "light" : "dark")}
+        onSelectTheme={setTheme}
+        birthdayDefaults={settings}
+        onBirthdayDefaultsChange={setSettings}
+        initialPage={settingsStart}
+        shop={shop}
       />
     );
   }
@@ -280,22 +292,8 @@ export default function App({ theme, setTheme, showSettings, setShowSettings }: 
         </div>
       )}
 
-      <div className="relative max-w-md mx-auto px-4 py-6 pb-24">
-      {/* Header */}
-        <div className="h-10 mb-2" />
-        <header className="mb-8 text-center">
-          <div className="relative inline-block mb-3">
-            <div className="absolute inset-0 bg-gradient-to-br from-rose-400 to-orange-400 rounded-3xl blur-lg opacity-50 animate-pulse" />
-            <div className="relative p-4 rounded-3xl bg-gradient-to-br from-rose-500 to-orange-500 shadow-xl shadow-rose-200">
-              <Cake className="w-8 h-8 text-white" />
-            </div>
-            <div className="absolute -top-1 -right-1 text-amber-300 animate-twinkle">
-              <Sparkles className="w-4 h-4 fill-current" />
-            </div>
-          </div>
-          <h1 className="text-3xl font-bold text-slate-800 dark:text-slate-100 mb-1">{tr("یادآور تولد")}</h1>
-          <p className="text-sm text-slate-500 dark:text-slate-400">{tr("هیچ روز خاصی را از دست نده")}</p>
-        </header>
+      <div className="relative max-w-md mx-auto px-4 app-page-top pb-24">
+        <PageHeading icon={Cake} title={tr("یادآور تولد")} subtitle={tr("هیچ روز خاصی را از دست نده")} />
 
         {/* Today's birthdays celebration */}
         {todayBirthdays.length > 0 && (
@@ -317,9 +315,9 @@ export default function App({ theme, setTheme, showSettings, setShowSettings }: 
               </div>
               <div>
                 <h2 className="font-bold text-lg mb-0.5">{tr("تولد امروز!")}</h2>
-                {todayBirthdays.map((b) => (
+                {todayBirthdays.map(({ birthday: b }) => (
                   <p key={b.id} className="text-sm text-white/90">
-                    {b.name} — {digits(getAge(b.year))} {tr('ساله شد!')}
+                    {b.name} — {digits(today.year - b.year)} {tr('ساله شد!')}
                   </p>
                 ))}
               </div>
@@ -344,10 +342,7 @@ export default function App({ theme, setTheme, showSettings, setShowSettings }: 
                 <h2 className="font-semibold">{tr("این هفته در پیش است")}</h2>
               </div>
               <div className="space-y-1.5">
-                {upcomingThisWeek.map((b) => {
-                  const now = new Date();
-                  const today = toJalali(now);
-                  const days = getDaysUntil(b.year, b.month, b.day, today);
+                {upcomingThisWeek.map(({ birthday: b, days }) => {
                   return (
                     <div key={b.id} className="flex items-center justify-between text-sm">
                       <span className="font-medium flex items-center gap-1.5">
@@ -368,17 +363,17 @@ export default function App({ theme, setTheme, showSettings, setShowSettings }: 
         {/* Add button */}
         {!showForm ? (
           <Button
-            onClick={() => setShowForm(true)}
+            onClick={() => openBirthdayForm()}
             aria-label={tr("افزودن تولد")}
             className="fixed z-30 right-5 bottom-24 w-14 h-14 p-0 rounded-2xl bg-gradient-to-br from-rose-500 to-orange-500 text-white shadow-lg shadow-rose-200 transition-transform active:scale-95"
           >
             <Plus className="w-6 h-6" />
           </Button>
         ) : (
-          <Card className="mb-6 rounded-3xl border-0 shadow-xl shadow-rose-100 bg-white/95 dark:bg-slate-900/95 backdrop-blur">
+          <Card ref={formRef} data-no-swipe className="mb-6 scroll-mt-4 rounded-3xl border-0 shadow-xl shadow-rose-100 bg-white/95 dark:bg-slate-900/95 backdrop-blur">
             <CardContent className="p-6 space-y-4">
               <div className="flex items-center justify-between">
-                <h3 className="font-semibold text-slate-800 dark:text-slate-100 text-lg">{tr("تولد جدید")}</h3>
+                <h3 className="font-semibold text-slate-800 dark:text-slate-100 text-lg">{tr(editingId === null ? "تولد جدید" : "ویرایش تولد")}</h3>
                 <button
                   onClick={() => setShowForm(false)}
                   className="text-slate-400 dark:text-slate-500 hover:text-slate-600 dark:hover:text-slate-300 text-sm transition-colors"
@@ -431,8 +426,9 @@ export default function App({ theme, setTheme, showSettings, setShowSettings }: 
                   {/* Day Picker */}
                   <button
                     onClick={() => setActivePicker("day")}
+                    disabled={!daysInJalaliMonth(draftDate.year, draftDate.month)}
                     className={cn(
-                      "p-2.5 border rounded-2xl text-sm transition-all hover:border-rose-300 dark:hover:border-rose-500/50 active:scale-95 flex items-center justify-between gap-1",
+                      "p-2.5 border rounded-2xl text-sm transition-all hover:border-rose-300 dark:hover:border-rose-500/50 active:scale-95 flex items-center justify-between gap-1 disabled:opacity-50",
                       day ? "border-rose-300 dark:border-rose-500/50 bg-rose-50 dark:bg-rose-500/15 text-slate-800 dark:text-slate-100" : "border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-400 dark:text-slate-500"
                     )}
                   >
@@ -440,6 +436,8 @@ export default function App({ theme, setTheme, showSettings, setShowSettings }: 
                     <ChevronDown className="w-3.5 h-3.5 shrink-0" />
                   </button>
                 </div>
+                {dateError && <p role="status" className="text-xs text-rose-600 dark:text-rose-400">{tr("این تاریخ معتبر نیست. روز معتبر را انتخاب کنید.")}</p>}
+                {validDraft && draftDate.month === 12 && draftDate.day === 30 && <p className="text-xs text-slate-600 dark:text-slate-300">{tr("در سال‌های غیرکبیسه، تولد و یادآورها بر اساس ۲۹ اسفند هستند.")}</p>}
               </div>
 
               <div className="space-y-2">
@@ -457,18 +455,20 @@ export default function App({ theme, setTheme, showSettings, setShowSettings }: 
               </div>
 
               <Button
-                onClick={addBirthday}
-                disabled={!name.trim() || !year || !month || !day}
+                onClick={saveBirthday}
+                disabled={!name.trim() || !validDraft}
                 className="w-full rounded-2xl bg-gradient-to-l from-rose-500 to-orange-500 hover:from-rose-600 hover:to-orange-600 text-white transition-all hover:scale-[1.02] active:scale-[0.98] disabled:opacity-50 disabled:hover:scale-100"
               >
                 <Sparkles className="w-4 h-4 ml-2" />
-                {tr("ذخیره تولد")}
+                {tr(editingId === null ? "ذخیره تولد" : "ذخیره تغییرات")}
               </Button>
             </CardContent>
           </Card>
         )}
 
         {/* Birthday list */}
+        {reminderSyncFailed && <p role="status" className="mb-4 text-sm text-rose-600 dark:text-rose-400">{tr("به‌روزرسانی اعلان‌های تولد انجام نشد. تنظیمات اعلان را بررسی کنید.")}</p>}
+        <button type="button" onClick={() => { setSettingsStart('birthdays'); setShowSettings(true); }} className="mb-4 text-sm font-semibold text-rose-600 dark:text-rose-400">{tr('پیش‌فرض یادآوری تولدها')}</button>
         {sortedBirthdays.length === 0 ? (
           <div className="text-center py-16">
             <div className="relative inline-flex p-6 rounded-3xl bg-white/60 dark:bg-slate-900/60 backdrop-blur mb-4 shadow-lg shadow-rose-100">
@@ -484,31 +484,28 @@ export default function App({ theme, setTheme, showSettings, setShowSettings }: 
           </div>
         ) : (
           <div className="space-y-3">
-            {sortedBirthdays.map((b) => {
-              const status = getStatus(b);
-              const now = new Date();
-              const today = toJalali(now);
-              const days = getDaysUntil(b.year, b.month, b.day, today);
+            {sortedBirthdays.map(({ birthday: b, days }) => {
+              const status = getStatus(days);
               return (
                 <Card
                   key={b.id}
                   className={cn(
                     "rounded-3xl border-0 shadow-sm transition-all hover:shadow-md hover:scale-[1.01]",
                     status === "today" && "bg-gradient-to-l from-rose-500 to-orange-500 text-white shadow-lg shadow-rose-200",
-                    status === "week" && "bg-white/90 dark:bg-slate-900/90 border-r-4 border-r-orange-400 backdrop-blur",
+                    (status === "week" || status === "tomorrow") && "bg-white/90 dark:bg-slate-900/90 border-r-4 border-r-orange-400 backdrop-blur",
                     status === "later" && "bg-white/70 dark:bg-slate-900/70 backdrop-blur"
                   )}
                 >
                   <CardContent className="p-4">
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-3">
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex min-w-0 items-center gap-3">
                         <div className={cn(
-                          "w-12 h-12 rounded-2xl flex items-center justify-center font-bold text-lg shadow-sm",
+                          "w-10 h-10 shrink-0 rounded-2xl flex items-center justify-center font-bold text-lg shadow-sm",
                           status === "today" ? "bg-white/20 text-white" : "bg-gradient-to-br from-rose-100 to-orange-100 text-rose-500 dark:from-rose-500/25 dark:to-orange-500/25 dark:text-rose-400"
                         )}>
                           {b.name.charAt(0)}
                         </div>
-                        <div>
+                        <div className="min-w-0 break-words">
                           <h3 className={cn(
                             "font-semibold",
                             status === "today" ? "text-white" : "text-slate-800 dark:text-slate-100"
@@ -522,24 +519,28 @@ export default function App({ theme, setTheme, showSettings, setShowSettings }: 
                             {digits(b.day)} {getMonthName(b.month)} {digits(b.year)}
                             {b.note && ` • ${b.note}`}
                           </p>
+                          <p className={cn('text-xs mt-1', status === 'today' ? 'text-white/80' : 'text-slate-500 dark:text-slate-400')}>{reminderSummary(effectiveBirthdayReminder(b, settings))}</p>
                         </div>
                       </div>
 
-                      <div className="flex items-center gap-2">
-                        <button type="button" aria-label={`تنظیم یادآوری ${b.name}`} onClick={() => { setReminderId(b.id); setCustomOffset(""); }} className={cn("p-2 rounded-xl", status === "today" ? "text-white" : "text-rose-500")}><Bell className="w-4 h-4" /></button>
+                      <div className="flex shrink-0 items-center">
                         <div className="text-left">
                           <div className={cn(
                             "text-sm font-semibold",
                             status === "today" ? "text-white" : "text-slate-700 dark:text-slate-200"
                           )}>
-                            {status === "today" ? tr("امروز!") : status === "tomorrow" ? tr("فردا") : `${digits(days)} ${tr('روز')}`}
+                            {days === null ? tr("تاریخ نامعتبر") : status === "today" ? tr("امروز!") : status === "tomorrow" ? tr("فردا") : `${digits(days)} ${tr('روز')}`}
                           </div>
                           {status === "week" && (
                             <div className="text-[10px] text-orange-500 dark:text-orange-400 font-medium">{tr("این هفته")}</div>
                           )}
                         </div>
+                        <button type="button" aria-label={`${tr("تنظیم یادآوری")}: ${b.name}`} onClick={() => setReminderId(b.id)} className={cn("p-2 rounded-xl", status === "today" ? "text-white" : "text-rose-500")}><Bell className="w-4 h-4" /></button>
+                        <button type="button" aria-label={`${tr("ویرایش تولد")}: ${b.name}`} onClick={() => openBirthdayForm(b)} className={cn("p-2 rounded-xl", status === "today" ? "text-white" : "text-slate-500 dark:text-slate-300")}><Pencil className="w-4 h-4" /></button>
                         <button
-                          onClick={() => removeBirthday(b.id)}
+                          type="button"
+                          aria-label={`${tr("حذف تولد")}: ${b.name}`}
+                          onClick={() => setPendingDelete(b)}
                           className={cn(
                             "p-2 rounded-xl transition-all hover:scale-110 active:scale-95",
                             status === "today" ? "text-white/70 hover:text-white hover:bg-white/10" : "text-slate-300 dark:text-slate-600 hover:text-rose-500 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-500/15"
@@ -560,18 +561,37 @@ export default function App({ theme, setTheme, showSettings, setShowSettings }: 
         <div className="h-4" />
       </div>
 
+      <dialog
+        ref={deleteDialogRef}
+        data-no-swipe
+        aria-labelledby="delete-birthday-title"
+        aria-describedby="delete-birthday-name"
+        onClick={event => { if (isDialogBackdropClick(event)) setPendingDelete(null); }}
+        onCancel={event => { event.preventDefault(); setPendingDelete(null); }}
+        className="m-auto w-[calc(100%_-_2rem)] max-w-sm rounded-3xl bg-white p-6 text-slate-800 shadow-xl backdrop:bg-black/40 dark:bg-slate-900 dark:text-slate-100"
+      >
+        <h2 id="delete-birthday-title" className="text-lg font-semibold">{tr("این تولد و یادآورهای آن حذف شود؟")}</h2>
+        <p id="delete-birthday-name" className="mt-2 break-words text-sm text-slate-600 dark:text-slate-300"><bdi>{pendingDelete?.name}</bdi></p>
+        <div className="mt-5 flex justify-end gap-2">
+          <Button type="button" variant="outline" onClick={() => setPendingDelete(null)}>{tr("انصراف")}</Button>
+          <Button type="button" variant="destructive" onClick={removeBirthday}>{tr("حذف تولد")}</Button>
+        </div>
+      </dialog>
+
       {reminderId && (() => {
         const birthday = birthdays.find(item => item.id === reminderId);
         if (!birthday) return null;
-        const reminder = birthday.reminder ?? settings;
-        const update = (next: ReminderSettings) => setBirthdays(current => current.map(item => item.id === birthday.id ? { ...item, reminder: next } : item));
-        return <div data-no-swipe className="fixed inset-0 z-50 flex items-end justify-center bg-black/40" onClick={() => setReminderId(null)}><section role="dialog" aria-modal="true" aria-label={`یادآوری ${birthday.name}`} onClick={event => event.stopPropagation()} className="w-full max-w-md rounded-t-3xl bg-white dark:bg-slate-900 p-6 space-y-4 shadow-xl">
+        const reminder = effectiveBirthdayReminder(birthday, settings);
+        const next = birthdayReminderTimes(birthday, reminder, now)[0];
+        const nextDate = next && toJalali(next.when);
+        const update = (next: ReminderSettings) => setBirthdays(current => current.map(item => item.id === birthday.id ? { ...item, reminderMode: 'custom', reminder: next } : item));
+        return <div data-no-swipe className="fixed inset-0 z-50 flex items-end justify-center bg-black/40" onClick={() => setReminderId(null)}><section role="dialog" aria-modal="true" aria-label={`${tr("یادآوری تولد")}: ${birthday.name}`} onClick={event => event.stopPropagation()} className="w-full max-w-md max-h-[85dvh] overflow-y-auto rounded-t-3xl bg-white dark:bg-slate-900 p-6 space-y-4 shadow-xl">
           <div className="flex justify-between items-center"><h2 className="font-bold text-lg">{tr("یادآوری تولد ")}{birthday.name}</h2><button type="button" aria-label={tr("بستن")} onClick={() => setReminderId(null)}><X className="w-5 h-5" /></button></div>
-          <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={reminder.enabled} onChange={event => { update({ ...reminder, enabled: event.target.checked }); if (event.target.checked) void requestPermission(); }} className="accent-rose-500" /> {tr(" فعال‌سازی یادآوری")}</label>
-          <label className="block text-sm">{tr("ساعت اعلان ")}<input type="time" value={`${String(reminder.hour).padStart(2, '0')}:${String(reminder.minute).padStart(2, '0')}`} onChange={event => { const [hour, minute] = event.target.value.split(':').map(Number); if (Number.isFinite(hour) && Number.isFinite(minute)) update({ ...reminder, hour, minute }); }} className="block mt-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-transparent p-2" /></label>
-          <p className="text-sm">{tr("زمان‌های یادآوری")}</p><div className="flex flex-wrap gap-2">{[...new Set([0, 1, 3, 7, 14, 30, ...reminder.daysBefore])].sort((a, b) => a - b).map(offset => <button type="button" key={offset} onClick={() => update({ ...reminder, daysBefore: reminder.daysBefore.includes(offset) ? reminder.daysBefore.filter(value => value !== offset) : [...reminder.daysBefore, offset] })} className={`rounded-xl px-3 py-2 text-sm ${reminder.daysBefore.includes(offset) ? 'bg-rose-500 text-white' : 'bg-slate-100 dark:bg-slate-800'}`}>{offset === 0 ? tr('روز تولد') : `${digits(offset)} ${tr('روز قبل')}`}</button>)}</div>
-          <div className="flex gap-2"><input type="number" min="1" max="365" value={customOffset} onChange={event => setCustomOffset(event.target.value)} placeholder={tr("تعداد روز دلخواه")} aria-label={tr("تعداد روز دلخواه")} className="min-w-0 flex-1 rounded-xl border border-slate-200 dark:border-slate-700 bg-transparent p-2" /><button type="button" onClick={() => { const value = Number(customOffset); if (Number.isInteger(value) && value >= 1 && value <= 365) { update({ ...reminder, daysBefore: [...new Set([...reminder.daysBefore, value])] }); setCustomOffset(""); } }} className="rounded-xl bg-rose-100 dark:bg-rose-500/20 px-4 text-rose-600">{tr("افزودن")}</button></div>
-          {reminder.enabled && reminder.daysBefore.length === 0 && <p className="text-xs text-rose-500">{tr("حداقل یک زمان یادآوری انتخاب کنید.")}</p>}
+          <fieldset className="space-y-2"><legend className="text-sm font-semibold mb-2">{tr('یادآوری')}</legend>{([['default', 'استفاده از پیش‌فرض تولدها'], ['custom', 'دلخواه'], ['off', 'خاموش']] as const).map(([mode, label]) => <label key={mode} className="flex items-center gap-2 text-sm"><input type="radio" name="birthday-reminder-mode" checked={(birthday.reminderMode ?? 'custom') === mode} onChange={() => { setBirthdays(current => current.map(item => item.id === birthday.id ? { ...item, reminderMode: mode, ...(mode === 'custom' ? { reminder: { ...(item.reminder ?? settings), enabled: true } } : {}) } : item)); if (mode !== 'off') void requestPermission(); }} className="accent-rose-500" />{tr(label)}</label>)}</fieldset>
+          <p className="text-sm text-slate-600 dark:text-slate-300">{reminderSummary(reminder)}</p>
+          {birthday.reminderMode === 'custom' && <BirthdayReminderEditor value={reminder} onChange={update} />}
+          {next && nextDate && <p className="text-sm text-slate-600 dark:text-slate-300">{tr("زمان یادآوری بعدی")}: {formatJalaliDate(nextDate.year, nextDate.month, nextDate.day)} · <bdi>{digits(formatTime(next.when.getHours(), next.when.getMinutes()))}</bdi></p>}
+          {isNative && reminder.enabled && permission !== "granted" && <button type="button" onClick={() => void requestPermission()} className="text-sm text-rose-600 dark:text-rose-400">{tr("اجازه اعلان داده نشده")}</button>}
           {!isNative && <p className="text-xs text-slate-500">{tr("اعلان‌ها در نسخه نصب‌شده گوشی فعال می‌شوند.")}</p>}
           <button type="button" onClick={() => setReminderId(null)} className="w-full rounded-2xl bg-gradient-to-l from-rose-500 to-orange-500 py-3 text-white font-semibold">{tr("انجام شد")}</button>
         </section></div>;
@@ -579,7 +599,7 @@ export default function App({ theme, setTheme, showSettings, setShowSettings }: 
 
       {/* Mobile Bottom Sheet Picker */}
       {activePicker && (
-        <div className="fixed inset-0 z-50 flex items-end justify-center">
+        <div data-no-swipe className="fixed inset-0 z-50 flex items-end justify-center">
           {/* Backdrop */}
           <div
             className="absolute inset-0 bg-black/40 backdrop-blur-sm animate-fade-in"

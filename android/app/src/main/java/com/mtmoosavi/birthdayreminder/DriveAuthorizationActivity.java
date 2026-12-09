@@ -6,9 +6,11 @@ import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
 import android.os.Bundle;
+import android.util.Log;
 import com.google.android.gms.auth.api.identity.AuthorizationRequest;
 import com.google.android.gms.auth.api.identity.Identity;
 import com.google.android.gms.common.api.Scope;
+import com.google.android.gms.common.api.ApiException;
 import java.util.Collections;
 
 public final class DriveAuthorizationActivity extends Activity {
@@ -48,20 +50,36 @@ public final class DriveAuthorizationActivity extends Activity {
                     startIntentSenderForResult(result.getPendingIntent().getIntentSender(), 2,
                         null, 0, 0, 0);
                 } catch (Exception error) { fail("authorization"); }
-            }).addOnFailureListener(error -> fail("authorization"));
+            }).addOnFailureListener(error -> authorizationFailure(error));
     }
 
     @Override protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
-        if (resultCode != RESULT_OK || data == null) { fail("cancelled"); return; }
         if (requestCode == 1) {
+            if (resultCode != RESULT_OK || data == null) { fail("cancelled"); return; }
             email = data.getStringExtra(AccountManager.KEY_ACCOUNT_NAME);
             if (email == null) fail("authorization"); else authorize();
         } else if (requestCode == 2) {
+            if (data == null) {
+                Log.w("DriveBackup", "Authorization returned no result, resultCode=" + resultCode);
+                fail("authorization");
+                return;
+            }
             try {
                 if (Identity.getAuthorizationClient(this).getAuthorizationResultFromIntent(data)
                     .getAccessToken() != null) success(); else fail("authorization");
-            } catch (Exception error) { fail("authorization"); }
+            } catch (Exception error) { authorizationFailure(error); }
+        }
+    }
+
+    private void authorizationFailure(Exception error) {
+        if (error instanceof ApiException) {
+            int status = ((ApiException) error).getStatusCode();
+            Log.w("DriveBackup", "Authorization status=" + status);
+            fail(status == 16 ? "cancelled" : status == 10 ? "configuration" : status == 8 ? "google_internal" : "authorization");
+        } else {
+            Log.w("DriveBackup", "Authorization failed: " + error.getClass().getSimpleName());
+            fail("authorization");
         }
     }
 

@@ -4,23 +4,28 @@
 
 ## خلاصه
 
-«یادآور تولد» به حریم خصوصی شما احترام می‌گذارد. **هیچ اطلاعاتی از شما جمع‌آوری،
-ذخیره یا ارسال نمی‌شود.** تمام داده‌ها فقط روی گوشی خودتان می‌مانند.
+داده‌های یادآوری روی دستگاه ذخیره می‌شوند. امکانات اختیاری مانند آب‌وهوای صفحه امروز
+و پشتیبان گوگل درایو از اینترنت استفاده می‌کنند.
 
 ## ۱. چه اطلاعاتی جمع‌آوری می‌کنیم؟
 
-**هیچ.** این برنامه:
+این برنامه:
 
 - حساب کاربری نمی‌سازد و نیازی به ثبت‌نام ندارد.
-- هیچ سرور یا پایگاه داده‌ای ندارد.
-- هیچ داده‌ای را به اینترنت ارسال نمی‌کند.
+- برای یادآوری‌ها به اینترنت نیاز ندارد.
 - از هیچ ابزار تحلیلی، تبلیغاتی یا ردیابی استفاده نمی‌کند.
 
 ## ۲. اطلاعاتی که روی گوشی ذخیره می‌شود
 
-تنها اطلاعاتی که ثبت می‌کنید (نام، تاریخ تولد شمسی و یادداشت اختیاری) **فقط در
-حافظه داخلی گوشی شما** ذخیره می‌شود. این اطلاعات هرگز از گوشی خارج نمی‌شود و با
-پاک کردن برنامه یا زدن دکمه «حذف همه تولدها» در تنظیمات، کاملاً حذف می‌گردد.
+اطلاعات تولد (نام، تاریخ تولد شمسی و یادداشت اختیاری) روی دستگاه ذخیره می‌شود.
+اگر پشتیبان گوگل درایو را فعال کنید، نسخه رمزگذاری‌شده به حساب انتخابی شما ارسال
+می‌شود. شهر انتخابی و آخرین وضعیت آب‌وهوا روی دستگاه ذخیره می‌شوند و گزینه
+«حذف شهر» آن‌ها را پاک می‌کند.
+
+ویجت اندروید اطلاعات امروز و در صورت فعال بودن، آب‌وهوای امروز را روی صفحهٔ اصلی
+نشان می‌دهد. در نسخهٔ کامل می‌توانید در تنظیمات نمایش خلاصهٔ کارها، لیست‌ها، عادت‌ها
+و عنوان یادداشت‌ها را فعال کنید. هرکسی که صفحهٔ اصلی را ببیند ممکن است این عنوان‌ها
+را هم ببیند. متن یادداشت‌ها و پیوست‌ها در ویجت نمایش داده نمی‌شوند.
 
 ## ۳. دسترسی‌ها (Permissions)
 
@@ -37,13 +42,13 @@
 
 ## ۴. اشتراک‌گذاری با اشخاص ثالث
 
-هیچ اطلاعاتی با هیچ شخص ثالثی به اشتراک گذاشته نمی‌شود، چون اساساً هیچ اطلاعاتی
-جمع‌آوری یا ارسال نمی‌شود.
+وقتی نام شهری را در صفحه امروز یا تنظیمات جست‌وجو می‌کنید، سرویس آب‌وهوا متن جست‌وجو و زبان
+برنامه را دریافت می‌کند. برای به‌روزرسانی، مختصات گرد‌شدهٔ شهر انتخابی ارسال
+می‌شود. این قابلیت از موقعیت دستگاه استفاده نمی‌کند و داده‌های یادآوری را نمی‌فرستد.
 
 ## ۵. امنیت
 
-داده‌ها فقط روی دستگاه شما و در حافظه خصوصی برنامه (`localStorage`) ذخیره می‌شوند.
-هیچ انتقال شبکه‌ای وجود ندارد که در معرض خطر باشد.
+درخواست‌های آب‌وهوا در نسخه انتشار از طریق HTTPS ارسال می‌شوند.
 
 ## ۶. کودکان
 
@@ -68,21 +73,25 @@
 
 ## Summary
 
-**YadAvar-e Tavalod (Birthday Reminder)** respects your privacy. It **collects,
-stores, or transmits no personal data whatsoever.** Everything stays on your
-own device.
+**YadAvar-e Tavalod (Birthday Reminder)** stores reminder data on your device.
+Optional features such as weather on Today and Google Drive backup use the internet.
 
 ## Data collection
 
-**None.** The app has no accounts, no servers, no backend, no analytics, and no
-advertising SDKs. It does not send any data over the internet.
+The app does not require an account for reminders and does not use analytics or
+advertising SDKs.
 
 ## Data stored on your device
 
 The names, Jalali (Shamsi) birth dates, and optional notes you enter are stored
-**only in your phone's private app storage**. This data never leaves the device
-and is fully removed when you clear the app's data or use "Delete all birthdays"
-in Settings.
+on your device. If you set up Google Drive backup, the app sends an encrypted
+backup to your chosen account. The selected weather city and last reading are
+stored locally. Use "Remove city" on Today or in Settings to clear them.
+
+The Android widget shows Today's information and optional weather on your home
+screen. With the full version, you can choose to display summaries of tasks,
+lists, and habits, and note titles. Anyone who can see your home screen may
+see those titles. The widget does not display note bodies or attachments.
 
 ## Permissions
 
@@ -97,12 +106,13 @@ None of these permissions are used to collect information.
 
 ## Third parties
 
-No data is shared with any third party, because none is collected or transmitted.
+When you search for a city on Today or in Settings, WeatherAPI.com receives the search text.
+To refresh conditions, it receives the selected city's rounded
+coordinates. The weather feature does not use device location or send reminder data.
 
 ## Security
 
-Data lives only in the app's private `localStorage` on your device. There is no
-network transfer to secure or leak.
+Release builds use HTTPS for weather requests.
 
 ## Children
 

@@ -1,8 +1,11 @@
 import { tr } from '@/lib/language';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { App as NativeApp } from '@capacitor/app';
+import { Capacitor } from '@capacitor/core';
 import {
   Bell,
   ChevronLeft,
+  ChevronRight,
   Send,
   ShieldCheck,
   ShieldAlert,
@@ -12,11 +15,16 @@ import {
 import { Button } from '@/components/ui/button';
 import { ThemeToggle } from '@/components/ThemeToggle';
 import { cn } from '@/lib/utils';
-import type { ThemeMode } from '@/lib/theme';
+import { themes, type ThemeId } from '@/lib/theme';
 import { sendTestNotification } from '@/lib/notifications';
 import { BackupSection } from '@/components/BackupSection';
 import { DriveBackupSection } from '@/components/DriveBackupSection';
+import { WidgetSettings } from '@/components/WidgetSettings';
+import { WeatherSettings } from '@/components/WeatherSettings';
 import { digits, getLanguage, setLanguage } from '@/lib/language';
+import { weatherEnabled } from '@/lib/weather';
+import { BirthdayReminderEditor, reminderSummary } from '@/components/BirthdayReminderEditor';
+import type { ReminderSettings } from '@/lib/settings';
 
 interface SettingsScreenProps {
   /** granted | denied | prompt | unsupported */
@@ -26,8 +34,13 @@ interface SettingsScreenProps {
   birthdayCount: number;
   onClearAll: () => void;
   onBack: () => void;
-  theme: ThemeMode;
+  theme: ThemeId;
   onToggleTheme: () => void;
+  onSelectTheme: (theme: ThemeId) => void;
+  birthdayDefaults: ReminderSettings;
+  onBirthdayDefaultsChange: (settings: ReminderSettings) => void;
+  initialPage: 'list' | 'birthdays';
+  shop: React.ReactNode;
 }
 
 export function SettingsScreen({
@@ -39,10 +52,61 @@ export function SettingsScreen({
   onBack,
   theme,
   onToggleTheme,
+  onSelectTheme,
+  birthdayDefaults,
+  onBirthdayDefaultsChange,
+  initialPage,
+  shop,
 }: SettingsScreenProps) {
+  const [page, setPage] = useState<'list' | 'reminders' | 'birthdays' | 'appearance' | 'today' | 'backup'>(initialPage);
   const [testing, setTesting] = useState(false);
   const [testResult, setTestResult] = useState<'idle' | 'ok' | 'fail'>('idle');
   const [confirmClear, setConfirmClear] = useState(false);
+  const [manageData, setManageData] = useState(false);
+  const [showShop, setShowShop] = useState(false);
+  const manageDataButton = useRef<HTMLButtonElement>(null);
+  const manageDataHeading = useRef<HTMLHeadingElement>(null);
+
+  const closeManageData = () => {
+    setConfirmClear(false);
+    setManageData(false);
+    requestAnimationFrame(() => manageDataButton.current?.focus());
+  };
+
+  useEffect(() => {
+    if (manageData || page === 'list') return;
+    const back = () => setPage(page === 'birthdays' ? 'reminders' : 'list');
+    const key = (event: KeyboardEvent) => { if (event.key === 'Escape') { event.preventDefault(); back(); } };
+    window.addEventListener('keydown', key);
+    const listener = Capacitor.isNativePlatform() ? NativeApp.addListener('backButton', back) : null;
+    return () => { window.removeEventListener('keydown', key); if (listener) void listener.then(handle => handle.remove()); };
+  }, [manageData, page]);
+
+  useEffect(() => {
+    if (!manageData || showShop) return;
+    const handleBack = () => {
+      if (confirmClear) setConfirmClear(false);
+      else closeManageData();
+    };
+    const handleKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') { event.preventDefault(); handleBack(); }
+    };
+    window.addEventListener('keydown', handleKey);
+    const listener = Capacitor.isNativePlatform() ? NativeApp.addListener('backButton', handleBack) : null;
+    return () => {
+      window.removeEventListener('keydown', handleKey);
+      if (listener) void listener.then(handle => handle.remove());
+    };
+  }, [manageData, confirmClear, showShop]);
+
+  useEffect(() => {
+    if (!showShop) return;
+    const back = () => setShowShop(false);
+    const key = (event: KeyboardEvent) => { if (event.key === 'Escape') { event.preventDefault(); back(); } };
+    window.addEventListener('keydown', key);
+    const listener = Capacitor.isNativePlatform() ? NativeApp.addListener('backButton', back) : null;
+    return () => { window.removeEventListener('keydown', key); if (listener) void listener.then(handle => handle.remove()); };
+  }, [showShop]);
 
   useEffect(() => {
     if (testResult === 'idle') return;
@@ -60,8 +124,10 @@ export function SettingsScreen({
 
   const permissionGranted = permission === 'granted';
 
+  if (showShop) return <div><div className="relative max-w-md mx-auto px-4 pt-6 safe-top" dir={getLanguage() === 'fa' ? 'rtl' : 'ltr'}><button type="button" onClick={() => setShowShop(false)} aria-label={tr('بازگشت')} className="p-2.5 rounded-2xl bg-white/80 dark:bg-slate-900/80 shadow-sm text-slate-600 dark:text-slate-300"><ChevronLeft className={`w-5 h-5 ${getLanguage() === 'fa' ? 'rotate-180' : ''}`} /></button></div>{shop}</div>;
+
   return (
-    <div className="min-h-screen relative bg-gradient-to-br from-rose-100 via-orange-50 to-amber-100 dark:from-slate-950 dark:via-slate-900 dark:to-slate-950">
+    <div dir={getLanguage() === 'fa' ? 'rtl' : 'ltr'} className="min-h-screen relative bg-gradient-to-br from-rose-100 via-orange-50 to-amber-100 dark:from-slate-950 dark:via-slate-900 dark:to-slate-950">
       <div className="absolute inset-0 pointer-events-none">
         <div className="absolute -top-20 -right-20 w-72 h-72 rounded-full bg-gradient-to-br from-rose-200 to-orange-200 opacity-40 dark:opacity-20 blur-3xl" />
         <div className="absolute -bottom-20 -left-20 w-80 h-80 rounded-full bg-gradient-to-br from-amber-200 to-yellow-200 opacity-40 dark:opacity-20 blur-3xl" />
@@ -69,34 +135,49 @@ export function SettingsScreen({
 
       <div className="relative max-w-md mx-auto px-4 pt-6 pb-24 safe-top safe-bottom">
         {/* Header */}
-        <header className="flex items-center gap-3 mb-6">
+        <header className="grid grid-cols-[auto_1fr] items-center gap-3 mb-4">
           <button
-            onClick={onBack}
+            onClick={manageData ? closeManageData : page === 'list' ? onBack : () => setPage(page === 'birthdays' ? 'reminders' : 'list')}
             aria-label={tr("بازگشت")}
             className="p-2.5 rounded-2xl bg-white/80 dark:bg-slate-900/80 backdrop-blur shadow-sm text-slate-600 dark:text-slate-300 hover:text-rose-500 dark:hover:text-rose-400 hover:bg-white dark:hover:bg-slate-800 transition-all active:scale-95"
           >
-            <ChevronLeft className="w-5 h-5 rotate-180" />
+            <ChevronLeft className={`w-5 h-5 ${getLanguage() === 'fa' ? 'rotate-180' : ''}`} />
           </button>
-          <div>
-            <h1 className="text-xl font-bold text-slate-800 dark:text-slate-100">{tr("تنظیمات")}</h1>
-            <p className="text-xs text-slate-500 dark:text-slate-400">{tr("مدیریت یادآورها و اعلان‌ها")}</p>
+          <div className="text-start min-w-0">
+            <h1 ref={manageDataHeading} tabIndex={-1} className="text-xl font-bold text-slate-800 dark:text-slate-100">{tr(manageData ? 'مدیریت داده‌ها' : page === 'reminders' ? 'یادآورها و اعلان‌ها' : page === 'birthdays' ? 'تولدها' : page === 'appearance' ? 'ظاهر و زبان' : page === 'today' ? 'امروز و ابزارک' : page === 'backup' ? 'پشتیبان و بازیابی' : 'تنظیمات')}</h1>
           </div>
-          <ThemeToggle
-            mode={theme}
-            onToggle={onToggleTheme}
-            className="mr-auto"
-          />
         </header>
 
 
-        <section className="rounded-3xl bg-white/95 dark:bg-slate-900/95 backdrop-blur shadow-sm p-5 mb-4" dir="rtl">
-          <label htmlFor="app-language" className="block font-semibold text-slate-800 dark:text-slate-100 mb-3">{tr("زبان / Language")}</label>
-          <select id="app-language" value={getLanguage()} onChange={event => setLanguage(event.target.value === 'en' ? 'en' : 'fa')} className="w-full h-11 rounded-2xl border border-slate-200 dark:border-slate-700 bg-transparent px-3">
-            <option value="fa">{tr("فارسی")}</option>
-            <option value="en">English</option>
-          </select>
+        {!manageData && page === 'list' && <div className="space-y-3 mb-3" dir={getLanguage() === 'fa' ? 'rtl' : 'ltr'}>{([['reminders', 'یادآورها و اعلان‌ها'], ['appearance', 'ظاهر و زبان'], ['today', 'امروز و ابزارک'], ['backup', 'پشتیبان و بازیابی']] as const).map(([target, label]) => <button type="button" key={target} onClick={() => setPage(target)} className="w-full rounded-3xl bg-white/95 dark:bg-slate-900/95 shadow-sm p-5 text-start flex items-center justify-between gap-3"><span className="font-semibold">{tr(label)}</span><ChevronRight aria-hidden="true" className={`w-5 h-5 ${getLanguage() === 'fa' ? 'rotate-180' : ''}`} /></button>)}</div>}
+        {!manageData && page === 'reminders' && <button type="button" onClick={() => setPage('birthdays')} className="w-full rounded-3xl bg-white/95 dark:bg-slate-900/95 shadow-sm p-5 mb-4 text-start flex justify-between gap-3"><span><span className="block font-semibold">{tr('تولدها')}</span><span className="block text-sm text-slate-500 mt-1">{reminderSummary(birthdayDefaults)}</span></span><ChevronRight aria-hidden="true" className={`w-5 h-5 ${getLanguage() === 'fa' ? 'rotate-180' : ''}`} /></button>}
+        {!manageData && page === 'birthdays' && <section className="rounded-3xl bg-white/95 dark:bg-slate-900/95 shadow-sm p-5 mb-4" dir={getLanguage() === 'fa' ? 'rtl' : 'ltr'}><h2 className="font-semibold mb-2">{tr('پیش‌فرض یادآوری تولدها')}</h2><p className="text-sm text-slate-500 mb-4">{reminderSummary(birthdayDefaults)}</p><label className="flex items-center gap-2 text-sm mb-4"><input type="checkbox" checked={birthdayDefaults.enabled} onChange={event => onBirthdayDefaultsChange({ ...birthdayDefaults, enabled: event.target.checked })} className="accent-rose-500" />{tr('فعال‌سازی یادآوری')}</label><BirthdayReminderEditor value={birthdayDefaults} onChange={onBirthdayDefaultsChange} /></section>}
+        <div hidden={manageData || page !== 'appearance'}>
+        <section className="rounded-3xl bg-white/95 dark:bg-slate-900/95 backdrop-blur shadow-sm p-5 mb-4" dir={getLanguage() === 'fa' ? 'rtl' : 'ltr'} aria-labelledby="themes-title">
+          <div className="flex items-center justify-between gap-3"><h2 id="themes-title" className="font-semibold text-slate-800 dark:text-slate-100">{tr('ظاهر برنامه')}</h2><ThemeToggle mode={theme} onToggle={onToggleTheme} className="shrink-0" /></div>
+          <p className="text-sm text-slate-600 dark:text-slate-300 mt-1">{tr('همه پوسته‌ها رایگان هستند و بدون اینترنت کار می‌کنند.')}</p>
+          <div className="grid grid-cols-2 gap-3 mt-4" role="group" aria-labelledby="themes-title">
+            {themes.map(option => <button type="button" key={option.id} onClick={() => onSelectTheme(option.id)} aria-pressed={theme === option.id} className={`rounded-2xl border-2 p-3 text-start transition-colors ${theme === option.id ? 'border-rose-600 dark:border-rose-400' : 'border-slate-200 dark:border-slate-700'}`}>
+              <span aria-hidden="true" className="flex gap-1 mb-3">{option.colors.map(color => <span key={color} className="w-6 h-6 rounded-full border border-slate-400/40" style={{ backgroundColor: color }} />)}</span>
+              <span className="block text-sm font-semibold text-slate-800 dark:text-slate-100">{tr(option.name)}</span>
+              <span className="block text-xs text-slate-600 dark:text-slate-300 mt-1">{tr('رایگان')}{theme === option.id ? ` · ${tr('انتخاب شده')}` : ''}</span>
+            </button>)}
+          </div>
         </section>
 
+        <section className="rounded-3xl bg-white/95 dark:bg-slate-900/95 backdrop-blur shadow-sm p-5 mb-4" dir={getLanguage() === 'fa' ? 'rtl' : 'ltr'}>
+          <h2 id="app-language" className="font-semibold text-slate-800 dark:text-slate-100 mb-3">{tr("زبان / Language")}</h2>
+          <div role="group" aria-labelledby="app-language" className="grid grid-cols-2 gap-2">
+            {(['fa', 'en'] as const).map(language => <button key={language} type="button" aria-pressed={getLanguage() === language} onClick={() => setLanguage(language)} className={`min-h-11 rounded-2xl border px-4 text-sm font-semibold transition-colors ${getLanguage() === language ? 'border-rose-500 bg-rose-50 text-rose-600 dark:bg-rose-500/15 dark:text-rose-300' : 'border-slate-200 text-slate-600 dark:border-slate-700 dark:text-slate-300'}`}>{language === 'fa' ? 'فارسی' : 'English'}</button>)}
+          </div>
+        </section>
+
+        </div><div hidden={manageData || page !== 'today'}>
+        {weatherEnabled && <WeatherSettings />}
+
+        <WidgetSettings />
+
+        </div><div hidden={manageData || page !== 'reminders'}>
         {/* Permission banner */}
         {canShowBanner && !permissionGranted && (
           <section
@@ -183,17 +264,22 @@ export function SettingsScreen({
           )}
         </section>
 
+        </div><div hidden={manageData || page !== 'backup'}>
         <DriveBackupSection />
         <BackupSection />
+        </div>
 
-        {/* Danger zone */}
-        <section className="rounded-3xl bg-white/95 dark:bg-slate-900/95 backdrop-blur shadow-sm p-5">
-          <h2 className="font-semibold text-slate-800 dark:text-slate-100 mb-1">{tr("داده‌ها")}</h2>
+        {!manageData ? page === 'list' && <button ref={manageDataButton} type="button" onClick={() => { setManageData(true); window.scrollTo(0, 0); requestAnimationFrame(() => manageDataHeading.current?.focus()); }} dir={getLanguage() === 'fa' ? 'rtl' : 'ltr'} className="w-full rounded-3xl bg-white/95 dark:bg-slate-900/95 backdrop-blur shadow-sm p-5 flex items-center gap-3 text-start">
+          <Trash2 aria-hidden="true" className="w-5 h-5 text-rose-500 dark:text-rose-400" />
+          <span className="flex-1 font-semibold text-slate-800 dark:text-slate-100">{tr('مدیریت داده‌ها')}</span>
+          <ChevronRight aria-hidden="true" className={`w-5 h-5 text-slate-400 ${getLanguage() === 'fa' ? 'rotate-180' : ''}`} />
+        </button> : <section dir={getLanguage() === 'fa' ? 'rtl' : 'ltr'} className="rounded-3xl bg-white/95 dark:bg-slate-900/95 backdrop-blur shadow-sm p-5">
+          <button type="button" onClick={() => { setShowShop(true); window.scrollTo(0, 0); }} className="w-full rounded-2xl border border-slate-200 dark:border-slate-700 p-4 mb-5 text-start flex items-center justify-between gap-3"><span className="font-semibold">{tr('فروشگاه')}</span><ChevronRight aria-hidden="true" className={`w-5 h-5 ${getLanguage() === 'fa' ? 'rotate-180' : ''}`} /></button>
+          <h2 className="font-semibold text-slate-800 dark:text-slate-100 mb-1">{tr("تولدهای ذخیره‌شده")}</h2>
           <p className="text-xs text-slate-500 dark:text-slate-400 mb-4">
-            {birthdayCount > 0
-              ? getLanguage() === 'fa' ? `${digits(birthdayCount)} تولد ذخیره شده — فقط روی همین گوشی، بدون ارسال به اینترنت.` : `${digits(birthdayCount)} birthdays saved on this device only.`
-              : tr('هنوز تولدی ذخیره نشده است.')}
+            {getLanguage() === 'fa' ? `${digits(birthdayCount)} تولد ذخیره شده` : `${digits(birthdayCount)} saved ${birthdayCount === 1 ? 'birthday' : 'birthdays'}`}
           </p>
+          {birthdayCount === 0 && <p className="text-xs text-slate-500 dark:text-slate-400 mb-4">{tr('هنوز تولدی ذخیره نشده است.')}</p>}
           {!confirmClear ? (
             <Button
               onClick={() => setConfirmClear(true)}
@@ -205,7 +291,9 @@ export function SettingsScreen({
               {tr("حذف همه تولدها")}
             </Button>
           ) : (
-            <div className="flex gap-2">
+            <div role="group" aria-labelledby="clear-birthdays-warning">
+              <p id="clear-birthdays-warning" className="text-sm text-slate-700 dark:text-slate-200 mb-3">{tr('همه تولدهای ذخیره‌شده و یادآورهای زمان‌بندی‌شده آن‌ها حذف می‌شوند. سایر داده‌ها و یادآورها باقی می‌مانند.')}</p>
+              <div className="flex gap-2">
               <Button
                 onClick={() => {
                   onClearAll();
@@ -213,7 +301,7 @@ export function SettingsScreen({
                 }}
                 className="flex-1 h-11 rounded-2xl bg-rose-500 hover:bg-rose-600 text-white"
               >
-                {tr("بله، حذف کن")}
+                {tr("حذف همه تولدها")}
               </Button>
               <Button
                 onClick={() => setConfirmClear(false)}
@@ -222,11 +310,12 @@ export function SettingsScreen({
               >
                 {tr("انصراف")}
               </Button>
+              </div>
             </div>
           )}
-        </section>
+        </section>}
 
-        <p className="text-center text-xs text-slate-400 dark:text-slate-500 mt-6">{tr("یادآور تولد — نسخه ۱.۰.۰")}</p>
+        {!manageData && page === 'list' && <p className="text-center text-xs text-slate-400 dark:text-slate-500 mt-6">{tr("یادآور تولد — نسخه ۱.۰.۰")}</p>}
       </div>
     </div>
   );

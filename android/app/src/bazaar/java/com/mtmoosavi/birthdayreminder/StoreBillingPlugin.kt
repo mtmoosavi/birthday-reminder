@@ -48,7 +48,11 @@ class StoreBillingPlugin : Plugin() {
             current.getPurchasedProducts {
                 querySucceed { purchases ->
                     val owned = JSObject()
-                    products.forEach { sku -> owned.put(sku, purchases.any { it.productId == sku && it.packageName == context.packageName && it.purchaseState == PurchaseState.PURCHASED }) }
+                    products.forEach { sku ->
+                        val purchased = purchases.any { it.productId == sku && it.packageName == context.packageName && it.purchaseState == PurchaseState.PURCHASED }
+                        owned.put(sku, purchased)
+                        if (sku == "full_version") TodayWidgetPlugin.cacheFullVersion(context, purchased)
+                    }
                     fun resolve(prices: JSObject) {
                         busy = false
                         call.resolve(JSObject().put("owned", owned).put("prices", prices))
@@ -69,7 +73,7 @@ class StoreBillingPlugin : Plugin() {
 
     @PluginMethod
     fun purchase(call: PluginCall) {
-        val sku = call.getString("sku", "")
+        val sku = call.getString("sku", "") ?: ""
         if (!products.contains(sku)) { call.reject("invalid_product"); return }
         withBilling(call) { current ->
             val payload = UUID.randomUUID().toString()
@@ -77,7 +81,10 @@ class StoreBillingPlugin : Plugin() {
                 purchaseSucceed { result ->
                     busy = false
                     if (result.productId != sku || result.payload != payload || result.packageName != context.packageName || result.purchaseState != PurchaseState.PURCHASED) call.reject("purchase_unsuccessful")
-                    else call.resolve(JSObject().put("sku", sku))
+                    else {
+                        if (sku == "full_version") TodayWidgetPlugin.cacheFullVersion(context, true)
+                        call.resolve(JSObject().put("sku", sku))
+                    }
                 }
                 failedToBeginFlow { busy = false; call.reject("purchase_unsuccessful") }
                 purchaseCanceled { busy = false; call.reject("purchase_cancelled") }

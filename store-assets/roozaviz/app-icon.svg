@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <title>روزآویز — Roozaviz app icon</title>
+  <defs>
+    <linearGradient id="rose-orange" gradientUnits="userSpaceOnUse" x1="32" y1="63" x2="470" y2="475">
+      <stop stop-color="#C51953"/>
+      <stop offset=".52" stop-color="#DC3441"/>
+      <stop offset="1" stop-color="#ED641F"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" fill="url(#rose-orange)"/>
+  <path fill="#8A153B" opacity=".19" d="M172 174h168a33 33 0 0 1 33 33v113a29 29 0 0 1-9 21l-38 36a29 29 0 0 1-20 8H172a33 33 0 0 1-33-33V207a33 33 0 0 1 33-33Z"/>
+  <path fill="#FFF7F5" d="M172 163h168a33 33 0 0 1 33 33v113a29 29 0 0 1-9 21l-38 36a29 29 0 0 1-20 8H172a33 33 0 0 1-33-33V196a33 33 0 0 1 33-33Z"/>
+  <path fill="#FFDACB" d="M312 373v-31c0-13 10-23 23-23h36a29 29 0 0 1-7 11l-38 36a29 29 0 0 1-14 7Z"/>
+  <path stroke="#F6C2C4" stroke-width="8" d="M140 213h232"/>
+  <path stroke="#FFF7F5" stroke-width="20" stroke-linecap="round" d="M194 170v-25m124 25v-25"/>
+  <path stroke="#B92053" stroke-width="16" stroke-linecap="round" d="M194 165v24m124-24v24"/>
+  <path fill="#E55219" d="M259 226c4 15 20 23 20 39a23 23 0 1 1-46 0c0-12 10-23 26-39Z"/>
+  <path fill="#B92053" d="M244 297a6 6 0 0 1 6-6h12a6 6 0 0 1 6 6v45a6 6 0 0 1-6 6h-12a6 6 0 0 1-6-6Z"/>
+</svg>
