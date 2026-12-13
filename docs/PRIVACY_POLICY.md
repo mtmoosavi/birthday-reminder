@@ -1,11 +1,11 @@
 # سیاست حفظ حریم خصوصی — یادآور تولد
 
-**آخرین به‌روزرسانی:** ۱۴۰۴
+**آخرین به‌روزرسانی:** ۱۳ دسامبر ۲۰۲۶
 
 ## خلاصه
 
 داده‌های یادآوری روی دستگاه ذخیره می‌شوند. امکانات اختیاری مانند آب‌وهوای صفحه امروز
-و پشتیبان گوگل درایو از اینترنت استفاده می‌کنند.
+و پشتیبان گوگل درایو از اینترنت استفاده می‌کنند. خرید و بازیابی خرید نیز از طریق فروشگاه نصب‌کننده انجام می‌شود.
 
 ## ۱. چه اطلاعاتی جمع‌آوری می‌کنیم؟
 
@@ -29,7 +29,7 @@
 
 ## ۳. دسترسی‌ها (Permissions)
 
-برنامه تنها به این موارد نیاز دارد:
+دسترسی‌های اندروید و کاربردشان:
 
 | دسترسی | چرا لازم است |
 | --- | --- |
@@ -37,8 +37,8 @@
 | `SCHEDULE_EXACT_ALARM` / `USE_EXACT_ALARM` | برای ارسال یادآور در ساعت دقیق انتخابی |
 | `RECEIVE_BOOT_COMPLETED` | برای حفظ یادآورها بعد از خاموش/روشن کردن گوشی |
 | `VIBRATE` | برای لرزش هنگام اعلان (اختیاری) |
-
-هیچ‌یک از این دسترسی‌ها برای جمع‌آوری اطلاعات استفاده نمی‌شود.
+| `INTERNET` | ارتباط با سرویس‌های آنلاین اختیاری |
+| `FOREGROUND_SERVICE` / `FOREGROUND_SERVICE_DATA_SYNC` | انتقال پشتیبان در پس‌زمینه |
 
 ## ۴. اشتراک‌گذاری با اشخاص ثالث
 
@@ -46,14 +46,15 @@
 برنامه را دریافت می‌کند. برای به‌روزرسانی، مختصات گرد‌شدهٔ شهر انتخابی ارسال
 می‌شود. این قابلیت از موقعیت دستگاه استفاده نمی‌کند و داده‌های یادآوری را نمی‌فرستد.
 
+با فعال‌کردن پشتیبان درایو، نسخهٔ رمزگذاری‌شده به حساب گوگل انتخابی شما فرستاده می‌شود. در نسخهٔ اندروید، برنامه برای نمایش محصولات، انجام خرید یا بازیابی خریدهای قبلی با مایکت یا کافه‌بازار ارتباط می‌گیرد. هر فروشگاه خریدهای حساب کاربر را در همان فروشگاه بررسی می‌کند.
+
 ## ۵. امنیت
 
 درخواست‌های آب‌وهوا در نسخه انتشار از طریق HTTPS ارسال می‌شوند.
 
 ## ۶. کودکان
 
-این برنامه برای همه سنین مناسب است و هیچ اطلاعاتی از کاربران، از جمله کودکان،
-جمع‌آوری نمی‌کند.
+ثبت تولد و دریافت یادآور به حساب کاربری یا اعلام سن نیاز ندارد. توضیحات بالا دربارهٔ خدمات اختیاری برای همهٔ کاربران صدق می‌کند.
 
 ## ۷. تغییرات
 
@@ -69,12 +70,13 @@
 
 # Privacy Policy (English)
 
-**Last updated:** 2025
+**Last updated:** December 13, 2026
 
 ## Summary
 
 **YadAvar-e Tavalod (Birthday Reminder)** stores reminder data on your device.
 Optional features such as weather on Today and Google Drive backup use the internet.
+Android purchases and purchase recovery use the store that supplied the app.
 
 ## Data collection
 
@@ -101,8 +103,8 @@ see those titles. The widget does not display note bodies or attachments.
 | `SCHEDULE_EXACT_ALARM` / `USE_EXACT_ALARM` | Fire reminders at your chosen time |
 | `RECEIVE_BOOT_COMPLETED` | Keep reminders after a device restart |
 | `VIBRATE` | Vibrate on notification (optional) |
-
-None of these permissions are used to collect information.
+| `INTERNET` | Connect to optional online services |
+| `FOREGROUND_SERVICE` / `FOREGROUND_SERVICE_DATA_SYNC` | Transfer backups in the background |
 
 ## Third parties
 
@@ -110,14 +112,15 @@ When you search for a city on Today or in Settings, WeatherAPI.com receives the 
 To refresh conditions, it receives the selected city's rounded
 coordinates. The weather feature does not use device location or send reminder data.
 
+When you enable Drive backup, Google Drive receives an encrypted backup in the account you choose. To show products, complete a purchase or restore previous purchases, the Android app contacts Myket or Bazaar. Each store verifies purchases for your account with that store.
+
 ## Security
 
 Release builds use HTTPS for weather requests.
 
 ## Children
 
-The app is suitable for all ages and collects no data from anyone, including
-children.
+Recording birthdays and receiving reminders require no account or age information. The optional services described above work the same way for users of all ages.
 
 ## Changes
 

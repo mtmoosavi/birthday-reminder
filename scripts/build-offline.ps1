@@ -3,7 +3,7 @@
 
   Runs the whole pipeline (type-check -> Vite build -> Capacitor sync ->
   Gradle assemble) using caches that already live on this machine:
-    * npm packages ......... node_modules (installed once with npm install)
+    * npm packages ......... node_modules (installed once with npm ci)
     * Gradle distribution .. %USERPROFILE%/.gradle/wrapper/dists
     * Java/Kotlin deps ..... %USERPROFILE%/.gradle/caches and android/.gradle
     * Android SDK .......... .android-sdk/sdk (project-local)
@@ -16,8 +16,8 @@
     .\scripts\build-offline.ps1 -SkipTypecheck
     .\scripts\build-offline.ps1 -Install         # adb install to a device
 
-  The default run is fully offline. Use -GoOnline only when a machine is not
-  primed yet, or when dependencies changed and need to be fetched again.
+  The default run uses local dependencies. With the Android SDK installed,
+  use -GoOnline to fetch missing npm dependencies and refresh Gradle dependencies.
 #>
 [CmdletBinding()]
 param(
@@ -63,13 +63,28 @@ function Resolve-JavaHome {
         'C:\Program Files\Java\jdk-17',
         'C:\Program Files\Android\Android Studio\jbr'
     )
-    foreach ($c in $candidates) {
-        if ($c -and (Test-Path (Join-Path $c 'bin\java.exe'))) { return $c }
-    }
-    $javaCmd = Get-Command java.exe -ErrorAction SilentlyContinue
+    $javaCmd = Get-Command java.exe -CommandType Application -ErrorAction SilentlyContinue
     if ($javaCmd) {
-        $home = Split-Path -Parent (Split-Path -Parent $javaCmd.Source)
-        if (Test-Path (Join-Path $home 'bin\java.exe')) { return $home }
+        $candidates += Split-Path -Parent (Split-Path -Parent $javaCmd.Source)
+    }
+    foreach ($candidate in $candidates) {
+        if ([string]::IsNullOrWhiteSpace($candidate)) { continue }
+        $candidateJava = Join-Path $candidate 'bin\java.exe'
+        $candidateJavac = Join-Path $candidate 'bin\javac.exe'
+        if (-not (Test-Path -LiteralPath $candidateJava -PathType Leaf) -or
+            -not (Test-Path -LiteralPath $candidateJavac -PathType Leaf)) { continue }
+        $previousErrorPreference = $ErrorActionPreference
+        try {
+            $ErrorActionPreference = 'Continue'
+            $versionReport = & $candidateJava -version 2>&1
+            $versionExitCode = $LASTEXITCODE
+        } finally {
+            $ErrorActionPreference = $previousErrorPreference
+        }
+        $version = $versionReport | Where-Object { [string]$_ -match '\bversion "17(?:[.+-]|")' } | Select-Object -First 1
+        if ($versionExitCode -eq 0 -and $version) {
+            return [pscustomobject]@{ Home = $candidate; Executable = $candidateJava; Version = [string]$version }
+        }
     }
     return $null
 }
@@ -90,37 +105,55 @@ function Resolve-AndroidSdk {
 # --------------------------------------------------------------------------
 # 1. Locate the toolchain
 # --------------------------------------------------------------------------
-$JavaHome = Resolve-JavaHome
-if (-not $JavaHome) { Fail 'Could not find a JDK 17. Install Temurin 17 or set JAVA_HOME.' }
-$JavaExe = Join-Path $JavaHome 'bin\java.exe'
-$ErrorActionPreference = 'Continue'
-$JavaVersion = (& $JavaExe -version 2>&1 | Select-Object -First 1)
-$ErrorActionPreference = 'Stop'
-Write-Step "Java: $JavaVersion"
-Write-Host "    JAVA_HOME = $JavaHome"
+$Java = Resolve-JavaHome
+if (-not $Java) { Fail 'Could not find a JDK 17. Install Temurin 17 or set JAVA_HOME.' }
+Write-Step "Java: $($Java.Version)"
+Write-Host "    JAVA_HOME = $($Java.Home)"
 
 $AndroidSdk = Resolve-AndroidSdk
 if (-not $AndroidSdk) {
-    Fail "Could not find an Android SDK with platform 34. Expected at $RepoRoot\.android-sdk\sdk - set ANDROID_HOME, or run once with -GoOnline to populate it."
+    Fail "Install Android SDK Platform 34 with SDK Manager and set ANDROID_HOME to the SDK directory."
 }
 Write-Host "    ANDROID_HOME = $AndroidSdk"
 
-$env:JAVA_HOME = $JavaHome
+$ApkSignerJar = Join-Path $AndroidSdk 'build-tools\34.0.0\lib\apksigner.jar'
+if ($Variant -eq 'release' -and -not (Test-Path -LiteralPath $ApkSignerJar -PathType Leaf)) {
+    Fail 'Install Android SDK Build-Tools 34.0.0 to verify release APK signatures.'
+}
+
+$env:JAVA_HOME = $Java.Home
 $env:ANDROID_HOME = $AndroidSdk
 $env:ANDROID_SDK_ROOT = $AndroidSdk
 
 # Keep Gradle's SDK detection working even on a fresh checkout.
 $LocalProperties = Join-Path $RepoRoot 'android\local.properties'
 $SdkDirValue = $AndroidSdk.Replace('\', '\\').Replace(':', '\:')
-Set-Content -Path $LocalProperties -Value ("sdk.dir=" + $SdkDirValue) -Encoding ascii
-
-if (-not (Test-Path 'node_modules')) {
-    Fail "node_modules is missing. Run 'npm install' once (needs network) before building offline."
+$SdkDirValue = [regex]::Replace($SdkDirValue, '[^\u0020-\u007e]', {
+    param($Character)
+    '\u{0:x4}' -f [int][char]$Character.Value[0]
+})
+$SdkProperty = "sdk.dir=$SdkDirValue"
+$PropertiesEncoding = [System.Text.Encoding]::GetEncoding(28591)
+$Properties = if (Test-Path -LiteralPath $LocalProperties -PathType Leaf) {
+    $PropertiesEncoding.GetString([System.IO.File]::ReadAllBytes($LocalProperties))
+} else { '' }
+$SdkPropertyPattern = '(?m)^[ \t]*sdk\.dir(?:[ \t]*[:=]|[ \t]+)[^\r\n]*'
+if ($Properties -match $SdkPropertyPattern) {
+    $UpdatedProperties = [regex]::Replace($Properties, $SdkPropertyPattern, { $SdkProperty })
+} else {
+    $LineEnding = if ($Properties.Contains("`n") -and -not $Properties.Contains("`r`n")) { "`n" } else { "`r`n" }
+    $Separator = if ($Properties -and -not $Properties.EndsWith("`n")) { $LineEnding } else { '' }
+    $UpdatedProperties = "$Properties$Separator$SdkProperty$LineEnding"
+}
+if ($UpdatedProperties -cne $Properties) {
+    [System.IO.File]::WriteAllBytes($LocalProperties, $PropertiesEncoding.GetBytes($UpdatedProperties))
 }
 
-$InitScript = Join-Path $RepoRoot '.apk-rebuild\init.gradle'
-if (-not (Test-Path $InitScript)) {
-    Fail "Missing $InitScript (the Gradle mirror used by the online fallback)."
+if (-not (Test-Path -LiteralPath 'node_modules' -PathType Container)) {
+    if (-not $GoOnline) { Fail "node_modules is missing. Run 'npm ci' once or use -GoOnline." }
+    Write-Step 'Installing npm dependencies'
+    & npm ci
+    if ($LASTEXITCODE -ne 0) { Fail 'npm ci failed.' }
 }
 
 # --------------------------------------------------------------------------
@@ -148,9 +181,12 @@ Write-Ok 'Android project synced'
 # --------------------------------------------------------------------------
 $CapTask = 'assemble' + (Get-Culture).TextInfo.ToTitleCase($Store) + (Get-Culture).TextInfo.ToTitleCase($Variant)
 
-# The Gradle dependency cache is keyed to the repositories in init.gradle, so
-# it must always be applied - offline mode then resolves purely from cache.
-$GradleArgs = @('-I', $InitScript)
+# Reuse the optional repository override for machines with a mirror-backed cache.
+$GradleArgs = @()
+$InitScript = Join-Path $RepoRoot '.apk-rebuild\init.gradle'
+if (Test-Path -LiteralPath $InitScript -PathType Leaf) {
+    $GradleArgs += @('-I', $InitScript)
+}
 if ($GoOnline) {
     $GradleArgs += '--refresh-dependencies'
     Write-Step "Building $Variant APK (online fallback enabled)"
@@ -175,9 +211,39 @@ Write-Ok 'Gradle build succeeded'
 # 4. Collect the APK
 # --------------------------------------------------------------------------
 $ApkSource = Join-Path $RepoRoot "android\app\build\outputs\apk\$Store\$Variant"
-$ApkFile = Get-ChildItem -Path $ApkSource -Filter '*.apk' -ErrorAction SilentlyContinue |
-    Sort-Object LastWriteTime -Descending | Select-Object -First 1
-if (-not $ApkFile) { Fail "No APK found under $ApkSource" }
+$ApkName = "app-$Store-$Variant.apk"
+$ApkFile = Get-Item -LiteralPath (Join-Path $ApkSource $ApkName) -ErrorAction SilentlyContinue
+if ($Variant -eq 'release') {
+    $MetadataPath = Join-Path $ApkSource 'output-metadata.json'
+    if (-not (Test-Path -LiteralPath $MetadataPath -PathType Leaf)) {
+        Fail "Gradle did not produce APK metadata at $MetadataPath."
+    }
+    $Metadata = Get-Content -LiteralPath $MetadataPath -Raw | ConvertFrom-Json
+    if (-not $ApkFile -or @($Metadata.elements).Count -ne 1 -or $Metadata.elements[0].outputFile -cne $ApkName) {
+        Fail "Gradle did not produce the signed release output $ApkName. Configure release signing and build again."
+    }
+
+    Write-Step 'Verifying release APK signature'
+    $SigningReport = & $Java.Executable -jar $ApkSignerJar verify --print-certs $ApkFile.FullName
+    if ($LASTEXITCODE -ne 0) { Fail "Signature verification failed for $($ApkFile.FullName)." }
+    $SignerDigests = @(
+        foreach ($ReportLine in $SigningReport) {
+            if ($ReportLine -match '^Signer #\d+ certificate SHA-256 digest:\s*([0-9a-f]{64})\s*$') {
+                $Matches[1]
+            }
+        }
+    )
+    if ($SignerDigests.Count -ne 1) { Fail 'Expected one release signing certificate.' }
+    if ($env:ANDROID_SIGNING_CERT_SHA256) {
+        $ExpectedSigner = $env:ANDROID_SIGNING_CERT_SHA256.Trim().Replace(':', '')
+        if ($ExpectedSigner -notmatch '^[0-9a-f]{64}$') {
+            Fail 'ANDROID_SIGNING_CERT_SHA256 must contain a certificate SHA-256 fingerprint.'
+        }
+        if ($SignerDigests[0] -ne $ExpectedSigner) { Fail 'The APK uses a different signing certificate than expected.' }
+    }
+    Write-Host "    signer SHA-256: $($SignerDigests[0])"
+}
+if (-not $ApkFile) { Fail "No APK found at $(Join-Path $ApkSource $ApkName)" }
 
 $Version = (Get-Content (Join-Path $RepoRoot 'package.json') -Raw | ConvertFrom-Json).version
 $OutDir = Join-Path $RepoRoot 'APK builds'

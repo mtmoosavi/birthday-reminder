@@ -118,21 +118,37 @@ jobs:
               exit 1
             fi
           done
+          node --input-type=module <<'JS'
+          import { createPublicKey } from 'node:crypto'
+          for (const store of ['MYKET', 'BAZAAR']) {
+            const value = process.env[`ORG_GRADLE_PROJECT_${store}_PUBLIC_KEY`]
+            try {
+              const der = Buffer.from(value, 'base64')
+              const key = createPublicKey({ key: der, format: 'der', type: 'spki' })
+              const encoded = der.toString('base64')
+              if (key.asymmetricKeyType !== 'rsa' || (value !== encoded && value !== encoded.replace(/=+$/, ''))) {
+                throw new Error()
+              }
+            } catch {
+              console.error(`::error::${store}_PUBLIC_KEY must be the store's single-line base64 RSA public key.`)
+              process.exit(1)
+            }
+          }
+          JS
           chmod +x gradlew
           ./gradlew :app:testMyketReleaseUnitTest :app:testBazaarReleaseUnitTest :app:assembleMyketRelease :app:assembleBazaarRelease --no-daemon
 
       - name: Verify and stage each store's APK
         id: candidates
         env:
-          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          # Both previous signed candidates used this certificate (docs/POLISH_PLAN.md).
+          ANDROID_SIGNING_CERT_SHA256: f1d205f502ff70470efb04bb8db2e8d05f600fae719cea9c4d2e51c05d6acc46
           VERSION: ${{ steps.version.outputs.version }}
         run: |
           set -o pipefail
-          expected_signer="$(keytool -exportcert -keystore "$KEYSTORE_PATH" -alias "$KEY_ALIAS" -storepass:env KEYSTORE_PASSWORD | sha256sum | cut -d ' ' -f 1)"
           for store in myket bazaar; do
             apk="android/app/build/outputs/apk/$store/release/app-$store-release.apk"
-            bash scripts/verify-release-apk.sh "$store" "$apk" "$VERSION" "$expected_signer"
+            bash scripts/verify-release-apk.sh "$store" "$apk" "$VERSION" "$ANDROID_SIGNING_CERT_SHA256"
             candidate="release-candidates/birthday-reminder-$VERSION-$store-release.apk"
             mkdir -p release-candidates
             cp "$apk" "$candidate"
