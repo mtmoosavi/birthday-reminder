@@ -75,6 +75,7 @@ export function SettingsScreen({
   const scrollPositions = useRef<Partial<Record<SettingsPage, number>>>({});
   const returningFrom = useRef<SettingsPage | null>(null);
   const clearTrigger = useRef<HTMLButtonElement>(null);
+  const shopBack = useRef<HTMLButtonElement>(null);
   const confirmCancel = useRef<HTMLButtonElement>(null);
   const confirmVisited = useRef(false);
 
@@ -127,6 +128,10 @@ export function SettingsScreen({
     const previous = returningFrom.current;
     returningFrom.current = null;
     viewport.scrollTop = previous ? scrollPositions.current[page] ?? 0 : 0;
+    if (page === 'shop') {
+      shopBack.current?.focus({ preventScroll: true });
+      return;
+    }
     const trigger = previous && screen.current?.querySelector<HTMLElement>(`[data-settings-opens="${previous}"]`);
     const heading = screen.current?.querySelector<HTMLElement>('h1');
     if (heading) heading.tabIndex = -1;
@@ -161,7 +166,7 @@ export function SettingsScreen({
 
   return (
     <div ref={screen} dir={getLanguage() === 'fa' ? 'rtl' : 'ltr'} className="min-h-screen relative bg-gradient-to-br from-rose-100 via-orange-50 to-amber-100 dark:from-slate-950 dark:via-slate-900 dark:to-slate-950">
-      {showShop && <div><div className="relative max-w-md mx-auto px-4 pt-6 safe-top"><button type="button" onClick={back} aria-label={tr('بازگشت')} className="p-2.5 rounded-2xl bg-white/80 dark:bg-slate-900/80 shadow-sm text-slate-600 dark:text-slate-300"><ChevronLeft className={`w-5 h-5 ${getLanguage() === 'fa' ? 'rotate-180' : ''}`} /></button></div>{shop}</div>}
+      {showShop && <div><div className="relative max-w-md mx-auto px-4 pt-6 safe-top"><button ref={shopBack} type="button" onClick={back} aria-label={tr('بازگشت')} className="p-2.5 rounded-2xl bg-white/80 dark:bg-slate-900/80 shadow-sm text-slate-600 dark:text-slate-300"><ChevronLeft className={`w-5 h-5 ${getLanguage() === 'fa' ? 'rotate-180' : ''}`} /></button></div>{shop}</div>}
       <div className="absolute inset-0 pointer-events-none">
         <div className="absolute -top-20 -right-20 w-72 h-72 rounded-full bg-gradient-to-br from-rose-200 to-orange-200 opacity-40 dark:opacity-20 blur-3xl" />
         <div className="absolute -bottom-20 -left-20 w-80 h-80 rounded-full bg-gradient-to-br from-amber-200 to-yellow-200 opacity-40 dark:opacity-20 blur-3xl" />
@@ -184,7 +189,7 @@ export function SettingsScreen({
         </header>
 
 
-        {!manageData && page === 'list' && <div className="space-y-3 mb-3" dir={getLanguage() === 'fa' ? 'rtl' : 'ltr'}>{([['reminders', 'یادآورها و اعلان‌ها'], ['appearance', 'ظاهر و زبان'], ['today', 'امروز و ابزارک'], ['backup', 'پشتیبان و بازیابی']] as const).filter(([target]) => target !== 'today' || weatherEnabled || Capacitor.getPlatform() === 'android').map(([target, label]) => <button type="button" key={target} data-settings-opens={target} onClick={() => openPage(target)} className="w-full rounded-3xl bg-white/95 dark:bg-slate-900/95 shadow-sm p-5 text-start flex items-center justify-between gap-3"><span className="font-semibold min-w-0 [overflow-wrap:anywhere]">{tr(label)}</span><ChevronRight aria-hidden="true" className={`w-5 h-5 shrink-0 ${getLanguage() === 'fa' ? 'rotate-180' : ''}`} /></button>)}</div>}
+        {!manageData && page === 'list' && <div className="space-y-3 mb-3" dir={getLanguage() === 'fa' ? 'rtl' : 'ltr'}>{([['reminders', 'یادآورها و اعلان‌ها'], ['appearance', 'ظاهر و زبان'], ['today', 'امروز و ابزارک'], ['backup', 'پشتیبان و بازیابی']] as const).filter(([target]) => target !== 'today' || weatherEnabled || Capacitor.getPlatform() === 'android').map(([target, label]) => <button type="button" key={target} data-settings-opens={target} onClick={() => openPage(target)} className="w-full rounded-3xl bg-white/95 dark:bg-slate-900/95 shadow-sm p-[20px] text-start flex items-center justify-between gap-[8px]"><span className="font-semibold min-w-0 [overflow-wrap:anywhere]">{tr(label)}</span><ChevronRight aria-hidden="true" className={`w-[20px] h-[20px] shrink-0 ${getLanguage() === 'fa' ? 'rotate-180' : ''}`} /></button>)}</div>}
         {!manageData && page === 'reminders' && <button type="button" data-settings-opens="birthdays" onClick={() => openPage('birthdays')} className="w-full rounded-3xl bg-white/95 dark:bg-slate-900/95 shadow-sm p-5 mb-4 text-start flex justify-between gap-3"><span><span className="block font-semibold">{tr('تولدها')}</span><span className="block text-sm text-slate-500 mt-1">{reminderSummary(birthdayDefaults)}</span></span><ChevronRight aria-hidden="true" className={`w-5 h-5 ${getLanguage() === 'fa' ? 'rotate-180' : ''}`} /></button>}
         {!manageData && page === 'birthdays' && <section className="rounded-3xl bg-white/95 dark:bg-slate-900/95 shadow-sm p-5 mb-4" dir={getLanguage() === 'fa' ? 'rtl' : 'ltr'}>
           <h2 className="font-semibold mb-2">{tr('پیش‌فرض یادآوری تولدها')}</h2>

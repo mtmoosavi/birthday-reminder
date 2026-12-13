@@ -15,12 +15,19 @@ const input = 'w-full bg-transparent outline-none text-slate-800 dark:text-slate
 
 export function NotesScreen({ onDetail }: { onDetail: (close: (() => void) | null) => void }) {
   const [notes, setNotes] = useState<Note[]>(() => read<Note>('extra-notes'));
+  const previousNotes = useRef(notes);
   const [draft, setDraft] = useState<Note | null>(null);
   const [menu, setMenu] = useState<string | null>(null);
   const [search, setSearch] = useState<string | null>(null); const [noteError, setNoteError] = useState(''); const [noteBusy, setNoteBusy] = useState(false); const [reminderOpen, setReminderOpen] = useState(false);
   const gesture = useRef<{ id: string; x: number; y: number; timer: ReturnType<typeof setTimeout>; dragging: boolean } | null>(null);
   const suppress = useRef(false);
-  useEffect(() => { try { writeData('extra-notes', JSON.stringify(notes)); } catch { setNoteError('ذخیره یادداشت ممکن نشد؛ فضای ذخیره‌سازی کافی نیست.'); } void syncNoteReminders(notes).then(message => { if (message) setNoteError(message); }); }, [notes]);
+  useEffect(() => {
+    if (previousNotes.current === notes) return;
+    try { writeData('extra-notes', JSON.stringify(notes)); }
+    catch { setNoteError('ذخیره یادداشت ممکن نشد؛ فضای ذخیره‌سازی کافی نیست.'); return; }
+    previousNotes.current = notes;
+    void syncNoteReminders(notes).then(message => { if (message) setNoteError(message); });
+  }, [notes]);
   const close = () => { if (noteBusy) { setNoteError('ابتدا ضبط صدا را پایان دهید.'); return; } if (draft?.reminder && (!Number.isFinite(new Date(draft.reminder).getTime()) || (new Date(draft.reminder).getTime() <= Date.now() && notes.find(note => note.id === draft.id)?.reminder !== draft.reminder))) { setNoteError('زمان یادآوری باید در آینده باشد.'); return; } if (draft && (draft.title.trim() || draft.text.trim() || draft.items?.some(item => item.text.trim()) || draft.attachments?.length)) { const saved = draft.reminder && !draft.notificationId ? { ...draft, notificationId: 1_500_000_000 + Math.floor(Math.random() * 400_000_000) } : draft; const next = notes.some(note => note.id === saved.id) ? notes.map(note => note.id === saved.id ? saved : note) : [saved, ...notes]; try { writeData('extra-notes', JSON.stringify(next)); } catch { setNoteError('ذخیره یادداشت ممکن نشد؛ فضای ذخیره‌سازی کافی نیست.'); return; } setNotes(next); if (saved.reminder) void syncNoteReminders(next, true).then(message => setNoteError(message || '')); } setDraft(null); onDetail(null); };
   useEffect(() => { if (draft) onDetail(() => close()); }, [draft, noteBusy]);
   const selected = notes.find(note => note.id === menu);

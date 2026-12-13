@@ -123,6 +123,22 @@ function pendingKind(entry: PendingLocalNotificationSchema): ReminderKind | unde
   if (!kind && entry.extra?.birthdayId) return 'birthday';
 }
 
+function sameScheduledTime(nativeAt: Date | string | undefined, desiredAt: Date | undefined, storedAt: unknown): boolean {
+  if (nativeAt == null || desiredAt == null) return nativeAt == null && desiredAt == null;
+  const desiredSecond = Math.floor(desiredAt.getTime() / 1000);
+  // Android serializes java.util.Date with a local time zone abbreviation, which
+  // JavaScript can misinterpret or reject. Check the original time and the native clock.
+  const javaDate = android && typeof nativeAt === 'string'
+    ? /^(\w{3} \w{3} \d{2}) (\d{2}:\d{2}:\d{2}) \S+ (\d{4})$/.exec(nativeAt)
+    : null;
+  if (javaDate && typeof storedAt === 'number') {
+    return Math.floor(storedAt / 1000) === desiredSecond &&
+      `${javaDate[1]} ${javaDate[3]}` === desiredAt.toDateString() &&
+      javaDate[2] === desiredAt.toTimeString().slice(0, 8);
+  }
+  return Math.floor(new Date(nativeAt).getTime() / 1000) === desiredSecond;
+}
+
 function sameNotification(pending: PendingLocalNotificationSchema, desired: LocalNotificationSchema): boolean {
   const left = pending.schedule;
   const right = desired.schedule;
@@ -131,8 +147,7 @@ function sameNotification(pending: PendingLocalNotificationSchema, desired: Loca
     pending.extra?.exactAlarm === desired.extra?.exactAlarm &&
     Number(pending.extra?.contactDue ?? 0) === Number(desired.extra?.contactDue ?? 0) &&
     Number(pending.extra?.contactAnchor ?? 0) === Number(desired.extra?.contactAnchor ?? 0) &&
-    (left?.at == null ? null : Math.floor(new Date(left.at).getTime() / 1000)) ===
-      (right?.at == null ? null : Math.floor(right.at.getTime() / 1000)) &&
+    sameScheduledTime(left?.at, right?.at, pending.extra?.reminderAt) &&
     left?.on?.hour === right?.on?.hour && left?.on?.minute === right?.on?.minute && left?.on?.weekday === right?.on?.weekday;
 }
 
@@ -250,7 +265,12 @@ async function reconcile(sources: Sources, request?: ReminderKind | 'all'): Prom
       while (used.has(id)) id = id === maxNotificationId ? 1 : id + 1;
       used.add(id);
     }
-    const extra = { ...entry.notification.extra, reminderKey: entry.key, ...(exactAlarm ? { exactAlarm } : {}) };
+    const at = entry.notification.schedule?.at;
+    const extra = {
+      ...entry.notification.extra, reminderKey: entry.key,
+      ...(exactAlarm ? { exactAlarm } : {}),
+      ...(android && at ? { reminderAt: at.getTime() } : {}),
+    };
     return { ...entry, notification: { ...entry.notification, id, extra } };
   });
   const desiredById = new Map(desired.map(entry => [entry.notification.id, entry.notification]));

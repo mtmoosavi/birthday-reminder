@@ -7,8 +7,13 @@ export type Habit = { id: string; notificationId: number; title: string; target:
 export function habitTime(habit: Habit): string | null { const time = habit.time ?? habit.reminder; return time && /^([01]\d|2[0-3]):[0-5]\d$/.test(time) ? time : null; }
 export function isWaterHabit(habit: Habit): boolean { return habit.water ?? /(?:نوشیدن\s*آب|آب\s*خوردن|drinking\s*water|drink\s*water)/i.test(habit.title); }
 export const habitKey = 'extra-habits';
+export function readStoredHabits(): Habit[] {
+  const value: unknown = JSON.parse(readData(habitKey) ?? '[]');
+  if (!Array.isArray(value)) throw new Error('Invalid stored habits');
+  return value.filter(habit => habit && typeof habit.id === 'string' && typeof habit.title === 'string' && Number.isInteger(habit.notificationId) && Number.isFinite(habit.target) && habit.target > 0 && habit.counts && typeof habit.counts === 'object');
+}
 export function loadHabits(): Habit[] {
-  try { const value = JSON.parse(readData(habitKey) || '[]'); return Array.isArray(value) ? value.filter((habit): habit is Habit => habit && typeof habit.id === 'string' && typeof habit.title === 'string' && Number.isInteger(habit.notificationId) && Number.isFinite(habit.target) && habit.target > 0 && habit.counts && typeof habit.counts === 'object') : []; } catch { return []; }
+  try { return readStoredHabits(); } catch { return []; }
 }
 export function localDay(date = new Date()): string { return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`; }
 export function streak(habit: Habit, now = new Date()): number {

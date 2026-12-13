@@ -8,6 +8,7 @@ const english: Record<string, string> = {
   'بخش‌های دلخواه را انتخاب کنید. عنوان موارد انتخابی ممکن است روی صفحه اصلی دیده شود.': 'Choose which sections to add. Item titles may be visible on your home screen.',
   'افزودن بخش‌ها با نسخه کامل امکان‌پذیر است.': 'Extra sections are included in the full version.',
   'ذخیره تنظیمات ویجت ممکن نشد.': 'Could not save widget settings.',
+  'ذخیره تغییرات مخاطبین ممکن نشد.': 'Could not save contact changes.',
   'آب‌وهوا': 'Weather', 'برای دیدن وضعیت فعلی، شهری انتخاب کنید.': 'Choose a city for current conditions.',
   'انتخاب شهر': 'Choose city', 'تغییر شهر': 'Change city', 'نام شهر': 'City name', 'حذف شهر': 'Remove city',
   'نمایش آب‌وهوا در صفحه امروز': 'Show weather on Today', 'شهری انتخاب نشده است.': 'No city selected.',

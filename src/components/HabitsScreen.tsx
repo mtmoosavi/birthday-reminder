@@ -32,8 +32,17 @@ export function HabitsScreen({ onDetail }: { onDetail: (close: (() => void) | nu
   const holdOrigin = useRef<{ x: number; y: number } | null>(null);
   const suppressClick = useRef(false);
   const reminderConfig = useMemo(() => JSON.stringify(habits.map(({ id, notificationId, title, reminder }) => ({ id, notificationId, title, reminder }))), [habits]);
-  useEffect(() => { try { writeData(habitKey, JSON.stringify(habits)); } catch { setReminderError('ذخیره عادت‌ها ممکن نشد.'); } }, [habits]);
-  useEffect(() => { void syncHabitReminders(habits).then(message => { if (Capacitor.isNativePlatform()) setReminderError(message || ''); }); }, [reminderConfig]);
+  const previousHabits = useRef(habits);
+  const previousReminderConfig = useRef(reminderConfig);
+  useEffect(() => {
+    if (previousHabits.current === habits) return;
+    try { writeData(habitKey, JSON.stringify(habits)); }
+    catch { setReminderError('ذخیره عادت‌ها ممکن نشد.'); return; }
+    previousHabits.current = habits;
+    if (previousReminderConfig.current === reminderConfig) return;
+    previousReminderConfig.current = reminderConfig;
+    void syncHabitReminders(habits).then(message => { if (Capacitor.isNativePlatform()) setReminderError(message || ''); });
+  }, [habits, reminderConfig]);
   useEffect(() => { const update = () => setToday(localDay()); const timer = window.setInterval(update, 30_000); document.addEventListener('visibilitychange', update); return () => { window.clearInterval(timer); document.removeEventListener('visibilitychange', update); }; }, []);
   useEffect(() => () => { if (hold.current) clearTimeout(hold.current); }, []);
   const close = () => {

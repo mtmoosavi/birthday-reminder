@@ -6,8 +6,13 @@ import { tr } from './language';
 export type CalendarEvent = { id: string; notificationId: number; title: string; date: string; time: string; reminder: boolean };
 const key = 'calendar-events';
 
+export function readStoredCalendarEvents(): CalendarEvent[] {
+  const value: unknown = JSON.parse(readData(key) ?? '[]');
+  if (!Array.isArray(value)) throw new Error('Invalid stored calendar events');
+  return value.filter(event => event && typeof event.id === 'string' && typeof event.title === 'string' && typeof event.date === 'string' && typeof event.time === 'string' && Number.isInteger(event.notificationId));
+}
 export function loadCalendarEvents(): CalendarEvent[] {
-  try { const value = JSON.parse(readData(key) || '[]'); return Array.isArray(value) ? value.filter(event => event && typeof event.id === 'string' && typeof event.title === 'string' && typeof event.date === 'string' && typeof event.time === 'string' && Number.isInteger(event.notificationId)) : []; } catch { return []; }
+  try { return readStoredCalendarEvents(); } catch { return []; }
 }
 
 export function saveCalendarEvents(events: CalendarEvent[]) { writeData(key, JSON.stringify(events)); }

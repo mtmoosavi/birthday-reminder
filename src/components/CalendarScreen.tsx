@@ -32,7 +32,6 @@ export function CalendarScreen({ todayRequest, onReturnToToday }: { todayRequest
   const count = view === 'month' ? Math.ceil((((first.getDay() + 1) % 7) + monthLength) / 7) * 7 : view === 'week' ? 7 : 1;
   const days = Array.from({ length: count }, (_, index) => addDays(start, index));
   const selectedEvents = events.filter(event => event.date === dayKey(selected)).sort((a, b) => a.time.localeCompare(b.time));
-  useEffect(() => { void syncCalendarReminders(loadCalendarEvents()); }, []);
   const persist = (next: CalendarEvent[], request = false) => {
     try {
       saveCalendarEvents(next);

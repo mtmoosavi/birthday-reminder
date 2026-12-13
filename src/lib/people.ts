@@ -16,10 +16,15 @@ export interface Person {
 const KEY = 'remember-people';
 const Contacts = registerPlugin<{ pick(): Promise<{ name: string; phone: string }>; dial(options: { phone: string }): Promise<void> }>('PeopleContacts');
 
+export function readStoredPeople(): Person[] {
+  const people: unknown = JSON.parse(readData(KEY) ?? '[]');
+  if (!Array.isArray(people)) throw new Error('Invalid stored contacts');
+  return people.filter(person => person && typeof person.id === 'string' && typeof person.name === 'string' && typeof person.phone === 'string' && Number.isInteger(person.interval) && person.interval > 0 && typeof person.lastContact === 'string');
+}
+
 export function loadPeople(): Person[] {
   try {
-    const people = JSON.parse(readData(KEY) || '[]');
-    return Array.isArray(people) ? people.filter((person) => person && typeof person.id === 'string' && typeof person.name === 'string' && typeof person.phone === 'string' && Number.isInteger(person.interval) && person.interval > 0 && typeof person.lastContact === 'string') : [];
+    return readStoredPeople();
   } catch { return []; }
 }
 

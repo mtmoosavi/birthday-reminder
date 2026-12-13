@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { build } from 'esbuild';
 
 const data = new Map();
+const isoDate = date => date.toISOString().replace(/\.\d{3}Z$/, 'Z');
 globalThis.localStorage = {
   getItem: key => data.get(key) ?? null,
   setItem: (key, value) => data.set(key, value),
@@ -10,7 +11,7 @@ globalThis.localStorage = {
 
 async function fixture(platform) {
   const pending = new Map();
-  const state = { permission: 'granted', writes: 0, requests: 0, cancelDelay: 0, accept: () => true };
+  const state = { permission: 'granted', writes: 0, requests: 0, cancelDelay: 0, accept: () => true, formatAt: isoDate };
   globalThis.reminderSchedulingBridge = {
     ...globalThis.reminderSchedulingBridge,
     [platform]: {
@@ -36,7 +37,7 @@ async function fixture(platform) {
           assert.ok(!pending.has(item.id), 'a scheduled identifier must not overwrite another alarm');
           assert.ok(platform !== 'ios' || pending.size < 64, 'the app must stay within the shared iOS limit');
           const schedule = { ...item.schedule };
-          if (schedule.at) schedule.at = schedule.at.toISOString().replace(/\.\d{3}Z$/, 'Z');
+          if (schedule.at) schedule.at = state.formatAt(schedule.at);
           pending.set(item.id, { ...item, schedule });
         }
         return { notifications: notifications.map(({ id }) => ({ id })) };
@@ -93,7 +94,7 @@ function makeData(api) {
 function reset(api) {
   data.clear();
   api.pending.clear();
-  Object.assign(api.state, { permission: 'granted', writes: 0, requests: 0, cancelDelay: 0, accept: () => true });
+  Object.assign(api.state, { permission: 'granted', writes: 0, requests: 0, cancelDelay: 0, accept: () => true, formatAt: isoDate });
 }
 
 test('iOS edits plan one shared queue and keep unrelated notifications through ID collisions', async () => {
@@ -143,6 +144,49 @@ test('unreadable birthday storage leaves existing native alarms in place', async
   const result = await android.syncAllReminders();
   assert.equal(result.birthday.status, 'failed');
   assert.deepEqual([...android.pending.keys()], ids);
+});
+
+test('unreadable contact, habit, calendar and note data leave their native alarms in place', async () => {
+  reset(android);
+  const { people, habits, calendar, notes } = makeData(android);
+  save('remember-people', people);
+  save('extra-habits', habits);
+  save('calendar-events', calendar);
+  save('extra-notes', notes);
+  const initial = await android.syncAllReminders();
+  const pending = [...android.pending.values()];
+  data.set('remember-people', '{');
+  data.set('extra-habits', '');
+  data.set('calendar-events', '{}');
+  data.set('extra-notes', '{');
+
+  const result = await android.syncAllReminders();
+  for (const kind of ['contact', 'habit', 'calendar', 'note']) {
+    assert.ok(initial[kind].scheduled > 0);
+    assert.equal(result[kind].status, 'failed');
+  }
+  assert.deepEqual([...android.pending.values()], pending);
+  assert.equal(android.state.writes, 1);
+});
+
+test('Android confirms and preserves one-shot alarms with Java-formatted local timestamps', async () => {
+  reset(android);
+  android.state.formatAt = at => `${at.toDateString().slice(0, -5)} ${at.toTimeString().slice(0, 8)} IRST ${at.getFullYear()}`;
+  const { calendar } = makeData(android);
+  save('calendar-events', calendar);
+
+  const initial = await android.syncAllReminders();
+  assert.deepEqual(initial.calendar, { status: 'ok', expected: 1, selected: 1, scheduled: 1 });
+  const [pending] = android.pending.values();
+  assert.ok(Number.isNaN(Date.parse(pending.schedule.at)));
+  assert.deepEqual(await android.syncAllReminders(), initial);
+  assert.equal(android.state.writes, 1);
+
+  // If the native timestamp changes, the original timestamp alone cannot confirm the alarm.
+  const extraHour = new Date(pending.extra.reminderAt + 3_600_000);
+  pending.schedule.at = android.state.formatAt(extraHour);
+  assert.deepEqual(await android.syncAllReminders(), initial);
+  assert.equal(android.state.writes, 2);
 });
 
 test('a wholly displaced record is capacity while a bridge shortfall is failure', async () => {
