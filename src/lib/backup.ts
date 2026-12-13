@@ -1,12 +1,7 @@
 import { Capacitor, registerPlugin } from '@capacitor/core';
-import { loadSettings } from './settings';
 import { isThemeId } from './theme';
-import { syncScheduledNotifications, type Birthday } from './notifications';
-import { loadPeople, syncPeopleNotifications } from './people';
-import { loadHabits, syncHabitReminders } from './habits';
-import { loadCalendarEvents, syncCalendarReminders } from './calendar';
-import { syncNoteReminders, type RemindableNote } from './noteReminders';
-import { backupKeys as keys, captureData, clearPendingReminderRestore, hasPendingReminderRestore, readData, replaceData, type BackupData, type BackupKey } from './backupStorage';
+import { syncAllReminders } from './reminderSync';
+import { backupKeys as keys, captureData, clearPendingReminderRestore, pendingReminderRevision, replaceData, type BackupData, type BackupKey } from './backupStorage';
 
 export type Backup = { format: 'birthday-reminder-backup'; version: 1; createdAt: string; data: BackupData };
 const lastBackupKey = 'birthday-reminder-last-backup';
@@ -85,25 +80,32 @@ export async function openNativeBackup(): Promise<Backup> {
 export async function restoreBackup(backup: Backup): Promise<boolean> {
   const checked = parseBackup(JSON.stringify(backup));
   replaceData(checked.data, Capacitor.isNativePlatform());
-  return rescheduleRestoredReminders();
+  return resumeReminderRestore();
 }
 
-export async function rescheduleRestoredReminders(): Promise<boolean> {
-  let remindersRestored = true;
-  if (Capacitor.isNativePlatform()) {
-    const readArray = <T,>(key: BackupKey): T[] => JSON.parse(readData(key) || '[]') as T[];
-    try { await syncScheduledNotifications(readArray<Birthday>('birthday-reminders'), loadSettings()); } catch { remindersRestored = false; }
-    try { await syncPeopleNotifications(loadPeople()); } catch { remindersRestored = false; }
-    try { if (await syncHabitReminders(loadHabits())) remindersRestored = false; } catch { remindersRestored = false; }
-    try { if (await syncNoteReminders(readArray<RemindableNote>('extra-notes'))) remindersRestored = false; } catch { remindersRestored = false; }
-    try { if (await syncCalendarReminders(loadCalendarEvents())) remindersRestored = false; } catch { remindersRestored = false; }
-  }
-  if (remindersRestored) {
-    try { clearPendingReminderRestore(); } catch {}
-  }
-  return remindersRestored;
-}
+let recovery: { revision: number; result: Promise<boolean> } | undefined;
 
-export async function resumeReminderRestore() {
-  if (Capacitor.isNativePlatform() && hasPendingReminderRestore()) await rescheduleRestoredReminders();
+// Both restore paths commit the retry marker with the data. Reuse the same
+// attempt if a permission callback and an app resume arrive together.
+export async function resumeReminderRestore(): Promise<boolean> {
+  if (!Capacitor.isNativePlatform()) return true;
+  try {
+    const revision = pendingReminderRevision();
+    if (revision === null) return true;
+    if (recovery?.revision === revision) return recovery.result;
+    const result = syncAllReminders().then(results => {
+      const complete = Object.values(results).every(family =>
+        family.status === 'ok' && family.scheduled === family.selected &&
+        (family.expected === 0 || family.scheduled > 0)
+      );
+      return complete && clearPendingReminderRestore(revision);
+    }).catch(() => false).finally(() => {
+      if (recovery?.revision === revision) recovery = undefined;
+    });
+    recovery = { revision, result };
+    return result;
+  } catch {
+    // A native or storage error after replacement is a partial recovery.
+    return false;
+  }
 }

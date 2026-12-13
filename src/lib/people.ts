@@ -1,7 +1,7 @@
 import { readData, writeData } from '@/lib/backupStorage';
 import { Capacitor, registerPlugin } from '@capacitor/core';
-import { LocalNotifications } from '@capacitor/local-notifications';
-import { ensureChannel, ensureNotificationPermission } from './notifications';
+import type { PendingLocalNotificationSchema } from '@capacitor/local-notifications';
+import { syncReminderFamily, type ReminderCandidate } from './reminderSync';
 import { getLanguage, tr } from './language';
 
 export interface Person {
@@ -41,35 +41,47 @@ export async function dialPerson(phone: string) {
   else window.location.href = `tel:${encodeURIComponent(phone)}`;
 }
 
-let notificationQueue = Promise.resolve();
-
 export function syncPeopleNotifications(people: Person[], request = false) {
-  notificationQueue = notificationQueue.then(() => schedulePeopleNotifications(people, request));
-  return notificationQueue;
+  return syncReminderFamily('contact', (now, pending) => contactCandidates(people, now, pending), request);
 }
 
-async function schedulePeopleNotifications(people: Person[], request: boolean) {
-  if (!Capacitor.isNativePlatform()) return;
-  if (request && await ensureNotificationPermission() !== 'granted') return;
-  try {
-    await ensureChannel();
-    const pending = await LocalNotifications.getPending();
-    const old = pending.notifications.filter((notification) => notification.extra?.kind === 'contact');
-    if (old.length) await LocalNotifications.cancel({ notifications: old.map(({ id }) => ({ id })) });
-    const notifications = people.flatMap((person) => {
-      let hash = 0;
-      for (const char of person.id) hash = (hash * 31 + char.charCodeAt(0)) | 0;
-      const when = new Date(person.lastContact);
-      when.setDate(when.getDate() + person.interval);
-      when.setHours(9, 0, 0, 0);
-      if (when <= new Date()) when.setTime(Date.now() + 60_000);
-      return Array.from({ length: 8 }, (_, index) => {
-        const at = new Date(when);
-        at.setDate(at.getDate() + index * person.interval);
-        return { id: 1_000_000_000 + (Math.abs(hash) % 125_000_000) * 8 + index, title: getLanguage() === 'en' ? `💛 Check in with ${person.name}` : `💛 یادی از ${person.name}`, body: person.kind === 'visit' ? tr('وقتشه بهش سر بزنی.') : tr('وقتشه احوالش رو بپرسی.'), schedule: { at, allowWhileIdle: true }, extra: { kind: 'contact', personId: person.id } };
+export function contactCandidates(people: Person[], now: Date, pending: PendingLocalNotificationSchema[]): ReminderCandidate[] {
+  const english = getLanguage() === 'en';
+  const anchors = new Map(pending.filter(item => item.extra?.kind === 'contact').map(item => [item.extra?.personId, item.extra]));
+  return people.flatMap(person => {
+    const due = new Date(person.lastContact);
+    due.setDate(due.getDate() + person.interval);
+    due.setHours(9, 0, 0, 0);
+    const contactDue = due.getTime();
+    if (!Number.isFinite(contactDue) || !Number.isInteger(person.interval) || person.interval <= 0) return [];
+
+    const previous = anchors.get(person.id);
+    // Keep the same overdue alert on repeat syncs, including permission recovery.
+    const contactAnchor = previous?.contactDue === contactDue && Number.isFinite(previous.contactAnchor)
+      ? Number(previous.contactAnchor)
+      : due <= now ? Math.ceil(now.getTime() / 1000) * 1000 + 60_000 : contactDue;
+    const first = new Date(contactAnchor);
+    const firstIndex = Math.max(0, Math.floor((now.getTime() - contactAnchor) / (person.interval * 86_400_000)) - 1);
+    let hash = 0;
+    for (const char of person.id) hash = (hash * 31 + char.charCodeAt(0)) | 0;
+    const candidates: ReminderCandidate[] = [];
+    for (let index = firstIndex; candidates.length < 8; index++) {
+      const at = new Date(first);
+      at.setDate(at.getDate() + index * person.interval);
+      const nextAt = at.getTime();
+      if (!Number.isFinite(nextAt)) break;
+      if (at <= now) continue;
+      candidates.push({
+        recordId: person.id, occurrence: index, nextAt,
+        notification: {
+          id: 1_000_000_000 + (Math.abs(hash) % 125_000_000) * 8 + index % 8,
+          title: english ? `💛 Check in with ${person.name}` : `💛 یادی از ${person.name}`,
+          body: person.kind === 'visit' ? tr('وقتشه بهش سر بزنی.') : tr('وقتشه احوالش رو بپرسی.'),
+          schedule: { at, allowWhileIdle: true },
+          extra: { kind: 'contact', personId: person.id, contactDue, contactAnchor },
+        },
       });
-    });
-    notifications.sort((first, second) => first.schedule.at.getTime() - second.schedule.at.getTime());
-    if (notifications.length) await LocalNotifications.schedule({ notifications: notifications.slice(0, Capacitor.getPlatform() === 'ios' ? 20 : 500) });
-  } catch { /* Notification permission can be granted later. */ }
+    }
+    return candidates;
+  });
 }

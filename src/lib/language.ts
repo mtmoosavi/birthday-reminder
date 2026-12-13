@@ -1,6 +1,8 @@
 export type Language = 'fa' | 'en';
 const key = 'birthday-reminder-language';
+export const partialReminderRestore = 'اطلاعات بازیابی شد، اما بعضی یادآوری‌ها ثبت نشدند. مجوز اعلان‌ها را بررسی کنید. با بازگشت به برنامه دوباره تلاش می‌کنیم.';
 const english: Record<string, string> = {
+  [partialReminderRestore]: 'Your data was restored, but some reminders could not be scheduled. Check notification permissions. We’ll retry when you return to the app.',
   'ویجت صفحه اصلی': 'Home screen widget', 'بخش‌های اضافی ویجت': 'Extra widget sections',
   'ویجت همیشه بخش امروز را نشان می‌دهد. برای دیدن بخش‌های بیشتر، ارتفاع ویجت را افزایش دهید.': 'The widget always shows Today. Resize it vertically to see more sections.',
   'بخش‌های دلخواه را انتخاب کنید. عنوان موارد انتخابی ممکن است روی صفحه اصلی دیده شود.': 'Choose which sections to add. Item titles may be visible on your home screen.',
@@ -64,7 +66,7 @@ const english: Record<string, string> = {
   'یک اعلان آزمایشی بفرست تا مطمئن شوی اعلان‌ها روی گوشی کار می‌کنند.': 'Send a test notification to check your phone.',
   'اعلان آزمایشی ارسال شد. اگر آن را نمی‌بینید، تنظیمات اعلان گوشی را بررسی کنید.': 'Test notification sent. Check your phone settings if you cannot see it.',
   'ارسال اعلان ناموفق بود. لطفاً اجازه اعلان را فعال کنید.': 'Could not send the test notification. Enable notifications and try again.',
-  'اعلان‌ها فعال است — یادآورها به گوشی شما ارسال می‌شوند.': 'Notifications are enabled.', 'فعال‌سازی اعلان‌ها': 'Enable notifications',
+  'مجوز اعلان‌ها فعال است.': 'Notifications are enabled.', 'فعال‌سازی اعلان‌ها': 'Enable notifications',
   'بخش‌های برنامه': 'App pages', 'ترتیب صفحه‌ها': 'Page order', 'صفحه آغازین': 'Start page', 'انجام شد': 'Done', 'برنامه با اولین صفحه این فهرست باز می‌شود.': 'The app opens on the first page in this list.',
   'روزهای مهم و برنامه‌های شما': 'Your important days and plans', 'این هفته': 'This week', 'بازه قبلی': 'Previous period', 'بازه بعدی': 'Next period', 'برنامه‌های': 'Events for', 'برای این روز برنامه‌ای ثبت نشده است.': 'No events for this day.', 'رویداد': 'Event', 'رویداد تقویم': 'Calendar event', 'عنوان رویداد': 'Event title', 'یادآوری در زمان رویداد': 'Remind me at the event time',
   'افزودن': 'Add', 'ذخیره': 'Save', 'ساعت': 'Time', 'روز': 'Day', 'تکرار': 'Repeat', 'بدون تکرار': 'Does not repeat', 'هر روز': 'Every day', 'هر هفته': 'Every week', 'هر دو هفته': 'Every two weeks', 'هر ماه': 'Every month', 'هر سه ماه': 'Every three months',
@@ -81,7 +83,7 @@ const english: Record<string, string> = {
   'گاهی یک احوال‌پرسی، یک دنیا دلگرمی است': 'A little check-in can mean the world', 'هنوز کسی اضافه نشده': 'No people added yet', 'عزیزانت را اضافه کن تا یادت بمانند': 'Add loved ones to remember to check in', 'افزودن عزیزان': 'Add a person', 'انتخاب از مخاطبین': 'Choose from contacts', 'نام عزیزتان': 'Name', 'شماره تماس': 'Phone number', 'یادآوری هر چند وقت یک‌بار؟': 'How often should we remind you?', 'ذخیره و یادآوری': 'Save reminder',
   'از': 'of', '· هر': '· Every', '· پیش‌نمایش': '· Preview', 'تکرار از اولین زمان پیش روی انتخاب‌شده شروع می‌شود.': 'Repeats begin at the next selected time.',
   'اعلان‌ها در نسخه نصب‌شده گوشی فعال می‌شوند.': 'Notifications work in the installed app.', 'ایده برای هدیه': 'Gift idea', 'این هفته در پیش است': 'Coming up this week', 'تعداد روز دلخواه': 'Custom number of days', 'تولد امروز!': 'Birthday today!',
-  'حداقل یک زمان یادآوری انتخاب کنید.': 'Choose at least one reminder time.', 'روزهای خوب': 'Good days', 'زبان / Language': 'Language / زبان', 'عادت': 'Habit', 'فعال‌سازی یادآوری': 'Enable reminder', 'مثلاً: هما ابوالقاسمی': 'For example: Homa', 'مثلاً: کیک شکلاتی دوست دارد': 'For example: likes chocolate cake', 'مورد': 'Item', 'چه چیزی یادت بماند؟': 'What would you like to remember?', 'کتاب و یک شاخه گل': 'A book and a flower', 'یادآور تولد — نسخه ۱.۰.۰': 'Birthday Reminder — version 1.0.0', 'یادآوری تولد': 'Birthday reminder', 'یادآوری روی نسخه نصب‌شده گوشی فعال می‌شود.': 'Reminders work in the installed app.', 'یادآوری‌ها در نسخه نصب‌شده برنامه فعال هستند.': 'Reminders are available in the installed app.',
+  'حداقل یک زمان یادآوری انتخاب کنید.': 'Choose at least one reminder time.', 'روزهای خوب': 'Good days', 'زبان / Language': 'Language / زبان', 'عادت': 'Habit', 'فعال‌سازی یادآوری': 'Enable reminder', 'مثلاً: هما ابوالقاسمی': 'For example: Homa', 'مثلاً: کیک شکلاتی دوست دارد': 'For example: likes chocolate cake', 'مورد': 'Item', 'چه چیزی یادت بماند؟': 'What would you like to remember?', 'کتاب و یک شاخه گل': 'A book and a flower', 'یادآوری تولد': 'Birthday reminder', 'یادآوری روی نسخه نصب‌شده گوشی فعال می‌شود.': 'Reminders work in the installed app.', 'یادآوری‌ها در نسخه نصب‌شده برنامه فعال هستند.': 'Reminders are available in the installed app.',
   'ش': 'S', 'ی': 'S', 'د': 'M', 'س': 'T', 'چ': 'W', 'پ': 'T', 'ج': 'F',
 };
 

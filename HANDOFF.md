@@ -18,6 +18,8 @@ Start with [README](README.md) and [product rules](AGENTS.md). React screens and
 
 ## Validation and current tasks
 
+**December 13 update.** S1-A, S1-B, S2-A and S2-B are in Review. The local version 1.1.0 changes pass typecheck, the production build and 39 Node tests. See [S1 and S2 evidence](docs/S1-S2.md) for screenshots, mock coverage and remaining device checks. The successful Android debug retry covered the previous pushed commit. Build the reviewed changes with publishing disabled before sign-off.
+
 On December 9, `npm run typecheck` and all 23 Node tests in `scripts/*.test.mjs` passed. Android unit tests, fresh signed APKs, physical-device reminders, live transactions and Drive recovery remain separate acceptance gates.
 
 1. Resolve or verify durable birthday writes, partial reminder restore, iOS notification-slot sharing, system Back from Settings and version-label consistency. [Current backlog](FUTURE_WORK.md)

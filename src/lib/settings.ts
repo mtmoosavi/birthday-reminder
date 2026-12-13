@@ -1,4 +1,5 @@
 import { readData, writeData } from '@/lib/backupStorage';
+import { migrateBirthdayReminders } from './birthdayStorage';
 export interface ReminderSettings {
   /** Master switch for birthday reminders */
   enabled: boolean;
@@ -21,10 +22,9 @@ export const OFFSET_OPTIONS = [30, 14, 7, 3, 1, 0];
 
 const KEY = 'birthday-reminder-settings';
 
-export function loadSettings(): ReminderSettings {
+function parseSettings(raw: string | null): ReminderSettings {
+  if (!raw) return DEFAULT_SETTINGS;
   try {
-    const raw = readData(KEY);
-    if (!raw) return DEFAULT_SETTINGS;
     const parsed = JSON.parse(raw);
     return {
       enabled: typeof parsed.enabled === 'boolean' ? parsed.enabled : DEFAULT_SETTINGS.enabled,
@@ -39,11 +39,22 @@ export function loadSettings(): ReminderSettings {
   }
 }
 
-export function saveSettings(settings: ReminderSettings) {
+export function loadSettings(): ReminderSettings {
   try {
-    writeData(KEY, JSON.stringify(settings));
+    return parseSettings(readData(KEY));
   } catch {
-    /* storage full / private mode — non-fatal */
+    return DEFAULT_SETTINGS;
+  }
+}
+
+export function saveSettings(settings: ReminderSettings): boolean {
+  try {
+    // Freeze old birthday schedules before changing the defaults they used.
+    migrateBirthdayReminders(parseSettings(readData(KEY)));
+    writeData(KEY, JSON.stringify(settings));
+    return true;
+  } catch {
+    return false;
   }
 }
 

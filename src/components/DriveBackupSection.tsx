@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Capacitor } from '@capacitor/core';
 import { Cloud, Loader2 } from 'lucide-react';
-import { getLanguage } from '@/lib/language';
+import { getLanguage, tr, partialReminderRestore } from '@/lib/language';
 import { commitDriveRestore, discardDriveRestore, drive, previewDriveRestore, stageDriveBackup, type DrivePreview, type DriveSnapshot, type DriveStatus } from '@/lib/driveBackup';
 
 const messages: Record<string, [string, string]> = {
@@ -136,11 +136,14 @@ export function DriveBackupSection() {
         <button type="button" className={button} disabled={working} onClick={() => run(async () => {
           try {
             const result = await commitDriveRestore();
-            if (!result.remindersRestored || !result.finalized) window.alert(t('Your data was restored. Check reminder permissions and the Drive backup settings.', 'اطلاعات بازیابی شد. مجوزهای یادآوری و تنظیمات پشتیبان درایو را بررسی کنید.'));
+            const warnings = [];
+            if (!result.remindersRestored) warnings.push(tr(partialReminderRestore));
+            if (!result.finalized) warnings.push(t('Your data is on this device. Check Drive backup settings to finish recovery.', 'اطلاعات روی دستگاه ذخیره شد. برای تکمیل بازیابی، تنظیمات پشتیبان درایو را بررسی کنید.'));
+            if (warnings.length) window.alert(warnings.join('\n'));
             window.location.reload();
           } catch (error) { await discardDriveRestore().catch(() => {}); setPreview(null); throw error; }
         })}>{t('Restore and replace', 'بازیابی و جایگزینی')}</button>
-        <button type="button" className={button} disabled={working} onClick={() => run(async () => { await discardDriveRestore(); setPreview(null); })}>{t('Discard preview', 'بستن پیش‌نمایش')}</button>
+        <button type="button" data-app-back className={button} disabled={working} onClick={() => run(async () => { await discardDriveRestore(); setPreview(null); })}>{t('Discard preview', 'بستن پیش‌نمایش')}</button>
       </div>
     </div>}
     {message && <p className={subtle} role="status">{message}</p>}

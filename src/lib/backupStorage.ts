@@ -7,6 +7,10 @@ export const dataChanged = 'birthday-reminder-data-changed';
 let cachedRaw: string | null = null;
 type Generation = { data: BackupData; remindersPending: boolean };
 let cachedGeneration: Generation | null = null;
+// In-flight reminder work only lives for this JS session. The pending flag
+// itself is stored with the restored records so a restart can resume it.
+let reminderRevision = 0;
+const reminderKeys = new Set<BackupKey>(['birthday-reminders', 'birthday-reminder-settings', 'remember-people', 'extra-notes', 'extra-habits', 'calendar-events']);
 
 function generation() {
   const raw = localStorage.getItem(generationKey);
@@ -14,6 +18,7 @@ function generation() {
     const next = raw === null ? null : JSON.parse(raw) as Generation;
     cachedGeneration = next;
     cachedRaw = raw;
+    reminderRevision++;
   }
   return cachedGeneration;
 }
@@ -36,6 +41,7 @@ function commitGeneration(next: Generation) {
 
 export function replaceData(data: BackupData, remindersPending = false) {
   commitGeneration({ data: { ...data }, remindersPending });
+  reminderRevision++;
   for (const key of backupKeys) {
     try { localStorage.removeItem(key); } catch {}
   }
@@ -47,15 +53,23 @@ export function writeData(key: BackupKey, value: string) {
   const current = generation();
   if (current) {
     commitGeneration({ ...current, data: { ...current.data, [key]: value } });
+    if (reminderKeys.has(key) && !(current.data[key] === null && value === '[]')) reminderRevision++;
   } else localStorage.setItem(key, value);
   window.dispatchEvent(new Event(dataChanged));
 }
 
-export function hasPendingReminderRestore() {
-  return generation()?.remindersPending === true;
+export function pendingReminderRevision(): number | null {
+  return generation()?.remindersPending ? reminderRevision : null;
 }
 
-export function clearPendingReminderRestore() {
+export function hasPendingReminderRestore() {
+  return pendingReminderRevision() !== null;
+}
+
+export function clearPendingReminderRestore(revision: number): boolean {
   const current = generation();
-  if (current?.remindersPending) commitGeneration({ ...current, remindersPending: false });
+  // A previous asynchronous attempt must not acknowledge a newer restore.
+  if (!current?.remindersPending || reminderRevision !== revision) return false;
+  commitGeneration({ ...current, remindersPending: false });
+  return true;
 }

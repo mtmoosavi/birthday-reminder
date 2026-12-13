@@ -161,7 +161,7 @@ export function NavigationBar({ tabs, active, hidden, onSelect, onReorder }: {
       </div>
       {editing && <div className="app-nav-tools">
         <button type="button" className="app-nav-icon" title={tr('ترتیب صفحه‌ها')} aria-label={tr('ترتیب صفحه‌ها')} aria-haspopup="dialog" onClick={showOrder}><ListOrdered size={19} aria-hidden="true" /></button>
-        <button type="button" className="app-nav-icon" title={tr('انجام شد')} aria-label={tr('انجام شد')} onClick={done}><Check size={20} aria-hidden="true" /></button>
+        <button type="button" data-app-back className="app-nav-icon" title={tr('انجام شد')} aria-label={tr('انجام شد')} onClick={done}><Check size={20} aria-hidden="true" /></button>
       </div>}
     </div>
     <dialog ref={dialog} dir={getLanguage() === 'fa' ? 'rtl' : 'ltr'} className="app-nav-dialog" aria-labelledby="navigation-heading" onClick={event => { if (isDialogBackdropClick(event)) dialog.current?.close(); }}>

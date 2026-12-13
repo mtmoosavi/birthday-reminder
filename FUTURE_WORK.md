@@ -6,6 +6,10 @@ Status markers: **Open** = work or verification remains; **Blocked** = needs ext
 
 ## 1. Android release: highest priority
 
+### December 13 implementation review
+
+S1-A, S1-B, S2-A and S2-B have moved to Review in both release trackers. The first five issues in the December 5 log below have local fixes and browser or mock coverage. Keep their release checks open until verified on the candidate. See [test evidence and remaining device checks](docs/S1-S2.md).
+
 ### December 5 review log and product handoff
 
 Reviewed the local working tree. Strict TypeScript checking and all 23 JavaScript tests passed during the review. These results cover the local snapshot. Physical-device delivery, signed checkout and live Drive recovery require separate evidence.

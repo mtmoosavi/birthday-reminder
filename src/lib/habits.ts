@@ -1,7 +1,6 @@
 import { readData } from '@/lib/backupStorage';
 import { Capacitor } from '@capacitor/core';
-import { LocalNotifications } from '@capacitor/local-notifications';
-import { ensureNotificationPermission } from './notifications';
+import { nextRepeatingReminder, reminderSyncMessage, syncReminderFamily, type ReminderCandidate } from './reminderSync';
 import { tr } from './language';
 
 export type Habit = { id: string; notificationId: number; title: string; target: number; reminder: string | null; counts: Record<string, number>; startDate?: string; time?: string; water?: boolean };
@@ -19,24 +18,29 @@ export function streak(habit: Habit, now = new Date()): number {
   while ((habit.counts[localDay(date)] || 0) >= habit.target) { count++; date.setDate(date.getDate() - 1); }
   return count;
 }
-let queue: Promise<string | null> = Promise.resolve(null);
-export function syncHabitReminders(habits: Habit[], request = false): Promise<string | null> {
-  queue = queue.catch(() => null).then(async () => {
-    const enabled = habits.filter(habit => habit.reminder && /^([01]\d|2[0-3]):[0-5]\d$/.test(habit.reminder));
-    if (!Capacitor.isNativePlatform()) return enabled.length ? 'یادآوری عادت‌ها فقط در نسخه نصب‌شده در دسترس است.' : null;
-    try {
-      const permission = request && enabled.length ? await ensureNotificationPermission() : (await LocalNotifications.checkPermissions()).display;
-      const pending = await LocalNotifications.getPending();
-      const previous = pending.notifications.filter(item => item.extra?.kind === 'habit');
-      if (previous.length) await LocalNotifications.cancel({ notifications: previous.map(item => ({ id: item.id })) });
-      if (!enabled.length) return null;
-      if (permission !== 'granted') return 'برای یادآوری عادت‌ها، اجازه اعلان را فعال کنید.';
-      if (Capacitor.getPlatform() === 'android') await LocalNotifications.createChannel({ id: 'habits', name: tr('یادآوری عادت‌ها'), importance: 4, vibration: true });
-      const available = Capacitor.getPlatform() === 'ios' ? Math.max(0, 64 - (pending.notifications.length - previous.length)) : 500;
-      const notifications = enabled.slice(0, available).map(habit => { const [hour, minute] = habit.reminder!.split(':').map(Number); return { id: habit.notificationId, title: tr('یادآوری عادت'), body: habit.title, ...(Capacitor.getPlatform() === 'android' ? { channelId: 'habits', smallIcon: 'ic_stat_birthday' } : {}), schedule: { on: { hour, minute }, allowWhileIdle: true }, extra: { kind: 'habit', habitId: habit.id } }; });
-      if (notifications.length) await LocalNotifications.schedule({ notifications });
-      return notifications.length < enabled.length ? 'فضای اعلان برای همه یادآوری‌ها کافی نیست.' : null;
-    } catch { return 'ثبت یادآوری عادت‌ها ممکن نشد؛ تنظیمات اعلان را بررسی کنید.'; }
+export async function syncHabitReminders(habits: Habit[], request = false): Promise<string | null> {
+  const result = await syncReminderFamily('habit', now => habitCandidates(habits, now), request);
+  return reminderSyncMessage(result, {
+    unsupported: 'یادآوری عادت‌ها فقط در نسخه نصب‌شده در دسترس است.',
+    permission: 'برای یادآوری عادت‌ها، اجازه اعلان را فعال کنید.',
+    failed: 'ثبت یادآوری عادت‌ها ممکن نشد؛ تنظیمات اعلان را بررسی کنید.',
   });
-  return queue;
+}
+
+export function habitCandidates(habits: Habit[], now: Date): ReminderCandidate[] {
+  const android = Capacitor.getPlatform() === 'android';
+  return habits.flatMap(habit => {
+    if (!habit.reminder || !/^([01]\d|2[0-3]):[0-5]\d$/.test(habit.reminder)) return [];
+    const [hour, minute] = habit.reminder.split(':').map(Number);
+    return [{
+      recordId: habit.id,
+      nextAt: nextRepeatingReminder(now, hour, minute),
+      notification: {
+        id: habit.notificationId, title: tr('یادآوری عادت'), body: habit.title,
+        ...(android ? { channelId: 'habits', smallIcon: 'ic_stat_birthday' } : {}),
+        schedule: { on: { hour, minute }, allowWhileIdle: true },
+        extra: { kind: 'habit', habitId: habit.id },
+      },
+    }];
+  });
 }

@@ -31,7 +31,7 @@ export function WeatherSettings() {
         <MapPin size={16} className="shrink-0" aria-hidden="true" />
         {city ? <bdi className="break-all">{city.name}</bdi> : tr('شهری انتخاب نشده است.')}
       </p>
-      <Button ref={cityButton} type="button" variant="outline" aria-expanded={editing} aria-controls={editorId} onClick={() => setEditing(value => !value)}>
+      <Button ref={cityButton} data-app-back={editing ? true : undefined} type="button" variant="outline" aria-expanded={editing} aria-controls={editorId} onClick={() => { if (editing) cityButton.current?.focus(); setEditing(value => !value); }}>
         {tr(city ? 'تغییر شهر' : 'انتخاب شهر')}
       </Button>
     </div>

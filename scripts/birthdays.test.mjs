@@ -29,7 +29,7 @@ const { outputFiles } = await build({
       builder.onResolve({ filter: /^@capacitor\/(core|local-notifications)$/ }, ({ path }) => ({ path, namespace: 'birthday-test' }));
       builder.onLoad({ filter: /.*/, namespace: 'birthday-test' }, ({ path }) => ({
         contents: path === '@capacitor/core'
-          ? "export const Capacitor = { getPlatform: () => 'android', isNativePlatform: () => true };"
+          ? "export const Capacitor = { getPlatform: () => 'android', isNativePlatform: () => true }; export const registerPlugin = () => ({});"
           : 'export const LocalNotifications = globalThis.birthdayTestBridge;',
       }));
     },

@@ -1,5 +1,5 @@
 import { Capacitor, registerPlugin, type PluginListenerHandle } from '@capacitor/core';
-import { rescheduleRestoredReminders, validateBackupData } from './backup';
+import { resumeReminderRestore, validateBackupData } from './backup';
 import { backupKeys, captureData, dataChanged, replaceData, type BackupData } from './backupStorage';
 
 export type DriveStatus = {
@@ -203,6 +203,6 @@ export async function commitDriveRestore() {
   let finalized = true;
   try { await drive.finishRestore({ committed: true }); }
   catch { finalized = false; }
-  const remindersRestored = await rescheduleRestoredReminders();
+  const remindersRestored = await resumeReminderRestore();
   return { finalized, remindersRestored };
 }
