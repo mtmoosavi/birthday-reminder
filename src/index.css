@@ -302,3 +302,18 @@ html, body, * { scrollbar-width: none !important; -ms-overflow-style: none; }
     scrollbar-width: none;
   }
 }
+/* Today keeps the schedule in normal flow as the dial expands. */
+.today-clock { max-width: 24rem; transition: width 200ms ease; touch-action: none; }
+.today-clock.is-dragging { transition: none; }
+.today-clock-time { color: rgb(var(--rose-700, 190 18 60)); font-size: clamp(1.25rem, 9cqw, 2.5rem); font-weight: 750; font-variant-numeric: tabular-nums; }
+.dark .today-clock-time { color: rgb(var(--rose-300, 253 164 175)); }
+.today-dial-handle { justify-self: center; display: inline-flex; align-items: center; gap: .35rem; min-height: 44px; padding: .3rem .7rem; color: rgb(var(--rose-700, 190 18 60)); font-size: .78rem; font-weight: 700; touch-action: none; }
+.today-dial-handle span { width: 1.5rem; height: 3px; border-radius: 99px; background: currentColor; opacity: .5; }
+.today-dial-handle[aria-expanded="true"] svg { transform: rotate(180deg); }
+.today-next { min-width: 0; padding: .8rem 1rem; border: 1px solid rgb(var(--rose-200, 254 205 211)); border-radius: 1.25rem; background: rgb(var(--rose-50, 255 241 242)); }
+.today-next-label { color: rgb(var(--rose-700, 190 18 60)); font-size: .75rem; font-weight: 750; }
+.today-next button { display: flex; align-items: center; gap: .6rem; width: 100%; min-height: 44px; text-align: start; font-weight: 700; }
+.today-next time { flex: none; color: rgb(var(--rose-700, 190 18 60)); font-variant-numeric: tabular-nums; }
+.dark .today-dial-handle, .dark .today-next-label, .dark .today-next time { color: rgb(var(--rose-300, 253 164 175)); }
+.dark .today-next { background: #241b2a; border-color: rgb(var(--rose-400, 251 113 133) / .3); }
+@media (prefers-reduced-motion: reduce) { .today-clock { transition: none; } }
