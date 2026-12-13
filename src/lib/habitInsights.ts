@@ -1,18 +1,13 @@
 import { jalaliToDate, toJalali } from './jalali';
 import type { Habit } from './habits';
+import { localDay as dayKey, parseLocalDay as parseDay } from './trackingDates';
 
-function dayKey(date: Date): string {
-  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+export function habitGoal(habit: Pick<Habit, 'target' | 'targetsByDay'>, date: string): number {
+  const target = habit.targetsByDay?.[date];
+  return typeof target === 'number' && Number.isFinite(target) && target > 0 ? target : habit.target;
 }
 
-function parseDay(key: unknown): Date | null {
-  if (typeof key !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(key)) return null;
-  const [year, month, day] = key.split('-').map(Number);
-  const date = new Date(year, month - 1, day);
-  return dayKey(date) === key ? date : null;
-}
-
-export function habitInsights(habit: Pick<Habit, 'counts' | 'target' | 'startDate'>, now = new Date()) {
+export function habitInsights(habit: Pick<Habit, 'counts' | 'target' | 'targetsByDay' | 'startDate'>, now = new Date()) {
   const today = dayKey(now);
   const recordedStart = parseDay(habit.startDate);
   const firstRecord = Object.keys(habit.counts).filter(key => parseDay(key) && key <= today).sort()[0];
@@ -26,7 +21,7 @@ export function habitInsights(habit: Pick<Habit, 'counts' | 'target' | 'startDat
     const date = parseDay(start)!;
     while (dayKey(date) <= today) {
       const key = dayKey(date);
-      const done = typeof habit.counts[key] === 'number' && habit.counts[key] >= habit.target;
+      const done = typeof habit.counts[key] === 'number' && habit.counts[key] >= habitGoal(habit, key);
       if (key !== today || done) {
         run = done ? run + 1 : 0;
         best = Math.max(best, run);

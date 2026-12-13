@@ -1,9 +1,13 @@
-import { readData } from '@/lib/backupStorage';
+import { readData, writeData } from '@/lib/backupStorage';
 import { Capacitor } from '@capacitor/core';
 import { nextRepeatingReminder, reminderSyncMessage, syncReminderFamily, type ReminderCandidate } from './reminderSync';
 import { tr } from './language';
+import { habitGoal, habitInsights } from './habitInsights';
+import { localDay, parseLocalDay } from './trackingDates';
 
-export type Habit = { id: string; notificationId: number; title: string; target: number; reminder: string | null; counts: Record<string, number>; startDate?: string; time?: string; water?: boolean };
+export { localDay } from './trackingDates';
+
+export type Habit = { id: string; notificationId: number; title: string; target: number; reminder: string | null; counts: Record<string, number>; targetsByDay?: Record<string, number>; startDate?: string; time?: string; water?: boolean };
 export function habitTime(habit: Habit): string | null { const time = habit.time ?? habit.reminder; return time && /^([01]\d|2[0-3]):[0-5]\d$/.test(time) ? time : null; }
 export function isWaterHabit(habit: Habit): boolean { return habit.water ?? /(?:نوشیدن\s*آب|آب\s*خوردن|drinking\s*water|drink\s*water)/i.test(habit.title); }
 export const habitKey = 'extra-habits';
@@ -15,13 +19,38 @@ export function readStoredHabits(): Habit[] {
 export function loadHabits(): Habit[] {
   try { return readStoredHabits(); } catch { return []; }
 }
-export function localDay(date = new Date()): string { return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`; }
+export function saveHabits(habits: Habit[]) {
+  writeData(habitKey, JSON.stringify(habits));
+}
+
+export type HabitCountChange = {
+  id: string;
+  date: string;
+  previous: number | undefined;
+  count: number | undefined;
+};
+
+export function saveHabitCount({ id, date, previous, count }: HabitCountChange): boolean {
+  if (!parseLocalDay(date) || date > localDay() || previous === count) return false;
+  const habits = readStoredHabits();
+  const habit = habits.find(item => item.id === id);
+  if (!habit || habit.counts[date] !== previous || (habit.startDate && date < habit.startDate)) return false;
+  if (count !== undefined && (!Number.isFinite(count) || count < 0)) return false;
+  const counts = { ...habit.counts };
+  const targetsByDay = { ...habit.targetsByDay };
+  if (count === undefined) {
+    delete counts[date];
+    delete targetsByDay[date];
+  } else {
+    counts[date] = count;
+    targetsByDay[date] = habitGoal(habit, date);
+  }
+  saveHabits(habits.map(item => item.id === id ? { ...item, counts, targetsByDay } : item));
+  return true;
+}
+
 export function streak(habit: Habit, now = new Date()): number {
-  const date = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  if ((habit.counts[localDay(date)] || 0) < habit.target) date.setDate(date.getDate() - 1);
-  let count = 0;
-  while ((habit.counts[localDay(date)] || 0) >= habit.target) { count++; date.setDate(date.getDate() - 1); }
-  return count;
+  return habitInsights(habit, now).current;
 }
 export async function syncHabitReminders(habits: Habit[], request = false): Promise<string | null> {
   const result = await syncReminderFamily('habit', now => habitCandidates(habits, now), request);
