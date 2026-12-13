@@ -11,6 +11,10 @@ on:
         description: 'Install separately from the regular app with a Test label'
         type: boolean
         default: false
+      fullscreen_preview:
+        description: 'Use a separate package for full-screen device testing'
+        type: boolean
+        default: false
 
 jobs:
   build:
@@ -54,19 +58,24 @@ jobs:
         working-directory: android
         env:
           ORG_GRADLE_PROJECT_sideBySide: ${{ inputs.side_by_side || false }}
+          ORG_GRADLE_PROJECT_fullscreenPreview: ${{ inputs.fullscreen_preview || false }}
         run: |
           chmod +x gradlew
           ./gradlew :app:testMyketDebugUnitTest :app:testBazaarDebugUnitTest :app:assembleMyketDebug :app:assembleBazaarDebug --no-daemon
 
       - name: Verify test APK identities and signatures
-        if: inputs.side_by_side
+        if: inputs.side_by_side || inputs.fullscreen_preview
         run: |
           tools="$ANDROID_SDK_ROOT/build-tools/34.0.0"
           for store in myket bazaar; do
             apk="android/app/build/outputs/apk/$store/debug/app-$store-debug.apk"
             "$tools/apksigner" verify "$apk"
             badging="$("$tools/aapt" dump badging "$apk")"
-            grep -F "package: name='com.mtmoosavi.birthdayreminder.preview'" <<< "$badging"
+            if [ "${{ inputs.fullscreen_preview }}" = "true" ]; then
+              grep -F "package: name='com.mtmoosavi.birthdayreminder.fullscreenpreview'" <<< "$badging"
+            else
+              grep -F "package: name='com.mtmoosavi.birthdayreminder.preview'" <<< "$badging"
+            fi
             grep -F "application-label:'روزنشان Test'" <<< "$badging"
             sha256sum "$apk"
           done

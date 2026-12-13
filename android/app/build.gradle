@@ -45,6 +45,7 @@ def versionCodeFromName = { String name ->
 def resolvedVersionName = envVersionName ?: packageVersion
 def resolvedVersionCode = envVersionCode ? envVersionCode.toInteger() : versionCodeFromName(resolvedVersionName)
 def sideBySide = providers.gradleProperty('sideBySide').getOrElse('false').toBoolean()
+def fullscreenPreview = providers.gradleProperty('fullscreenPreview').getOrElse('false').toBoolean()
 
 android {
     namespace "com.mtmoosavi.birthdayreminder"
@@ -84,12 +85,14 @@ android {
             }
         }
     }
-    if (sideBySide) {
+    if (sideBySide || fullscreenPreview) {
         sourceSets.debug.res.srcDir 'src/preview/res'
     }
     buildTypes {
         debug {
-            if (sideBySide) {
+            if (fullscreenPreview) {
+                applicationIdSuffix '.fullscreenpreview'
+            } else if (sideBySide) {
                 applicationIdSuffix '.preview'
             }
         }
