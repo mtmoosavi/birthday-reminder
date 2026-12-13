@@ -1,22 +1,26 @@
 import { readData, writeData, type BackupKey } from '@/lib/backupStorage';
 import { tr, digits, getLanguage } from '@/lib/language';
+import { localDay } from '@/lib/habits';
+import type { RecordEditorTarget } from '@/lib/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { ArrowRight, CalendarDays, Check, CheckSquare, Home, NotebookPen, Plus, Search, Trash2, X } from 'lucide-react';
 import { PageFrame } from './PageFrame'; import { NoteTools, type NoteExtras } from './NoteTools'; import { syncNoteReminders } from '@/lib/noteReminders'; import { NoteReminderPicker } from './NoteReminderPicker'; import type { NoteRepeat } from '@/lib/noteReminders';
 
 type Note = { id: string; title: string; text: string; color: string; highlighted: boolean; reminder?: string; reminderRepeat?: NoteRepeat; notificationId?: number } & NoteExtras;
 type Subtask = { id: string; text: string; done: boolean };
-type Task = { id: string; title: string; text: string; done: boolean; subtasks: Subtask[] };
+type Task = { id: string; title: string; text: string; done: boolean; completedDay?: string; subtasks: Subtask[] };
 const colors = ['#fff8ed', '#ffe8e7', '#fff3cc', '#f5e9fa', '#e4f4ed'];
 const id = () => crypto.randomUUID();
 function read<T>(key: BackupKey): T[] { try { const value = JSON.parse(readData(key) || '[]'); return Array.isArray(value) ? value : []; } catch { return []; } }
 const fab = 'fixed z-30 right-5 bottom-24 w-14 h-14 rounded-2xl bg-gradient-to-br from-rose-500 to-orange-500 text-white shadow-lg shadow-rose-300/50 flex items-center justify-center active:scale-95 transition-transform';
 const input = 'w-full bg-transparent outline-none text-slate-800 dark:text-slate-100 placeholder:text-slate-400';
 
-export function NotesScreen({ onDetail }: { onDetail: (close: (() => void) | null) => void }) {
+type DetailProps = { onDetail: (close: (() => void) | null) => void; target?: RecordEditorTarget };
+
+export function NotesScreen({ onDetail, target }: DetailProps) {
   const [notes, setNotes] = useState<Note[]>(() => read<Note>('extra-notes'));
   const previousNotes = useRef(notes);
-  const [draft, setDraft] = useState<Note | null>(null);
+  const [draft, setDraft] = useState<Note | null>(() => target ? notes.find(item => item.id === target.id) ?? null : null);
   const [menu, setMenu] = useState<string | null>(null);
   const [search, setSearch] = useState<string | null>(null); const [noteError, setNoteError] = useState(''); const [noteBusy, setNoteBusy] = useState(false); const [reminderOpen, setReminderOpen] = useState(false);
   const gesture = useRef<{ id: string; x: number; y: number; timer: ReturnType<typeof setTimeout>; dragging: boolean } | null>(null);
@@ -28,7 +32,7 @@ export function NotesScreen({ onDetail }: { onDetail: (close: (() => void) | nul
     previousNotes.current = notes;
     void syncNoteReminders(notes).then(message => { if (message) setNoteError(message); });
   }, [notes]);
-  const close = () => { if (noteBusy) { setNoteError('ابتدا ضبط صدا را پایان دهید.'); return; } if (draft?.reminder && (!Number.isFinite(new Date(draft.reminder).getTime()) || (new Date(draft.reminder).getTime() <= Date.now() && notes.find(note => note.id === draft.id)?.reminder !== draft.reminder))) { setNoteError('زمان یادآوری باید در آینده باشد.'); return; } if (draft && (draft.title.trim() || draft.text.trim() || draft.items?.some(item => item.text.trim()) || draft.attachments?.length)) { const saved = draft.reminder && !draft.notificationId ? { ...draft, notificationId: 1_500_000_000 + Math.floor(Math.random() * 400_000_000) } : draft; const next = notes.some(note => note.id === saved.id) ? notes.map(note => note.id === saved.id ? saved : note) : [saved, ...notes]; try { writeData('extra-notes', JSON.stringify(next)); } catch { setNoteError('ذخیره یادداشت ممکن نشد؛ فضای ذخیره‌سازی کافی نیست.'); return; } setNotes(next); if (saved.reminder) void syncNoteReminders(next, true).then(message => setNoteError(message || '')); } setDraft(null); onDetail(null); };
+  const close = () => { if (noteBusy) { setNoteError('ابتدا ضبط صدا را پایان دهید.'); return; } if (draft?.reminder && (!Number.isFinite(new Date(draft.reminder).getTime()) || (new Date(draft.reminder).getTime() <= Date.now() && notes.find(note => note.id === draft.id)?.reminder !== draft.reminder))) { setNoteError('زمان یادآوری باید در آینده باشد.'); return; } if (draft && (draft.title.trim() || draft.text.trim() || draft.items?.some(item => item.text.trim()) || draft.attachments?.length)) { const saved = draft.reminder && !draft.notificationId ? { ...draft, notificationId: 1_500_000_000 + Math.floor(Math.random() * 400_000_000) } : draft; const next = notes.some(note => note.id === saved.id) ? notes.map(note => note.id === saved.id ? saved : note) : [saved, ...notes]; try { writeData('extra-notes', JSON.stringify(next)); } catch { setNoteError('ذخیره یادداشت ممکن نشد؛ فضای ذخیره‌سازی کافی نیست.'); return; } setNotes(next); if (saved.reminder) void syncNoteReminders(next, true).then(message => setNoteError(message || '')); } setDraft(null); onDetail(null); target?.onExit(); };
   useEffect(() => { if (draft) onDetail(() => close()); }, [draft, noteBusy]);
   const selected = notes.find(note => note.id === menu);
   const update = (change: Partial<Note>) => { setNotes(current => current.map(note => note.id === menu ? { ...note, ...change } : note)); setMenu(null); };
@@ -44,15 +48,29 @@ export function NotesScreen({ onDetail }: { onDetail: (close: (() => void) | nul
   </>;
 }
 
-export function TasksScreen({ onDetail }: { onDetail: (close: (() => void) | null) => void }) {
+export function TasksScreen({ onDetail, target }: DetailProps) {
   const [tasks, setTasks] = useState<Task[]>(() => read<Task>('extra-tasks'));
-  const [draft, setDraft] = useState<Task | null>(null);
-  useEffect(() => { writeData('extra-tasks', JSON.stringify(tasks)); }, [tasks]);
-  const close = () => { if (draft?.title.trim()) setTasks(current => current.some(task => task.id === draft.id) ? current.map(task => task.id === draft.id ? draft : task) : [draft, ...current]); setDraft(null); onDetail(null); };
+  const [draft, setDraft] = useState<Task | null>(() => target ? tasks.find(item => item.id === target.id) ?? null : null);
+  const [saveError, setSaveError] = useState(false);
+  const persist = (update: (current: Task[]) => Task[]) => {
+    try {
+      const next = update(read<Task>('extra-tasks'));
+      writeData('extra-tasks', JSON.stringify(next));
+      setTasks(next);
+      setSaveError(false);
+      return true;
+    } catch { setSaveError(true); return false; }
+  };
+  const close = () => {
+    if (draft?.title.trim() && !persist(current => current.some(task => task.id === draft.id) ? current.map(task => task.id === draft.id ? { ...draft, done: task.done, completedDay: task.completedDay } : task) : [draft, ...current])) return;
+    setDraft(null);
+    onDetail(null);
+    target?.onExit();
+  };
   useEffect(() => { if (draft) onDetail(() => close()); }, [draft]);
-  return <><PageFrame icon={CheckSquare} title={tr("کارها")} subtitle={tr("قدم‌های کوچک برای کارهای پیش رو")}><div className="space-y-3">{tasks.map(task => <article key={task.id} className="flex gap-3 items-center p-4 rounded-3xl bg-white/90 dark:bg-slate-900/90"><input type="checkbox" checked={task.done} onChange={event => setTasks(current => current.map(item => item.id === task.id ? { ...item, done: event.target.checked } : item))} aria-label={`انجام ${task.title}`} className="w-5 h-5 accent-rose-500" /><button className="flex-1 text-start" onClick={() => setDraft(task)}><span className={`block font-semibold ${task.done ? 'line-through text-slate-400' : 'text-slate-800 dark:text-slate-100'}`}>{task.title}</span><span className="text-xs text-slate-400">{task.subtasks.length ? `${digits(task.subtasks.filter(item => item.done).length)} ${tr('از')} ${digits(task.subtasks.length)} ${tr('زیرکار')}` : task.text}</span></button><button aria-label={`حذف ${task.title}`} onClick={() => { if (window.confirm(tr('این کار حذف شود؟'))) setTasks(current => current.filter(item => item.id !== task.id)); }} className="text-slate-400"><Trash2 className="w-4 h-4" /></button></article>)}</div>{!tasks.length && <p className="text-center text-sm text-slate-400 mt-12">{tr("هنوز کاری اضافه نشده است.")}</p>}</PageFrame>
+  return <><PageFrame icon={CheckSquare} title={tr("کارها")} subtitle={tr("قدم‌های کوچک برای کارهای پیش رو")}><div className="space-y-3">{tasks.map(task => <article key={task.id} className="flex gap-3 items-center p-4 rounded-3xl bg-white/90 dark:bg-slate-900/90"><input type="checkbox" checked={task.done} onChange={event => persist(current => current.map(item => item.id === task.id ? { ...item, done: event.target.checked, completedDay: event.target.checked ? localDay() : undefined } : item))} aria-label={`انجام ${task.title}`} className="w-5 h-5 accent-rose-500" /><button className="flex-1 text-start" onClick={() => setDraft(task)}><span className={`block font-semibold ${task.done ? 'line-through text-slate-400' : 'text-slate-800 dark:text-slate-100'}`}>{task.title}</span><span className="text-xs text-slate-400">{task.subtasks.length ? `${digits(task.subtasks.filter(item => item.done).length)} ${tr('از')} ${digits(task.subtasks.length)} ${tr('زیرکار')}` : task.text}</span></button><button aria-label={`حذف ${task.title}`} onClick={() => { if (window.confirm(tr('این کار حذف شود؟'))) persist(current => current.filter(item => item.id !== task.id)); }} className="text-slate-400"><Trash2 className="w-4 h-4" /></button></article>)}</div>{saveError && !draft && <p role="alert" className="mt-3 text-sm text-rose-600 dark:text-rose-300">{tr('ذخیره کار ممکن نشد.')}</p>}{!tasks.length && <p className="text-center text-sm text-slate-400 mt-12">{tr("هنوز کاری اضافه نشده است.")}</p>}</PageFrame>
     {!draft && <button className={fab} aria-label={tr("افزودن کار")} onClick={() => setDraft({ id: id(), title: '', text: '', done: false, subtasks: [] })}><Plus /></button>}
-    {draft && <div dir={getLanguage() === 'fa' ? 'rtl' : 'ltr'} className="detail-enter fixed inset-0 z-30 flex flex-col bg-orange-50 dark:bg-slate-950"><div className="w-full max-w-md mx-auto p-4"><button onClick={close} aria-label={tr("بازگشت")} className="p-2 text-slate-500"><ArrowRight className="ltr:rotate-180" /></button></div><div className="w-full max-w-md mx-auto px-6 pb-24 overflow-auto"><input value={draft.title} onChange={event => setDraft({ ...draft, title: event.target.value })} placeholder={tr("عنوان کار")} aria-label={tr("عنوان کار")} className={`${input} text-xl font-bold py-3`} /><textarea value={draft.text} onChange={event => setDraft({ ...draft, text: event.target.value })} placeholder={tr("توضیحات...")} aria-label={tr("توضیحات")} className={`${input} resize-none h-20`} /><h2 className="font-bold text-sm my-4">{tr("زیرکارها")}</h2><div className="space-y-2">{draft.subtasks.map(subtask => <div key={subtask.id} className="flex items-center gap-2 rounded-2xl bg-white dark:bg-slate-800 p-3"><input type="checkbox" checked={subtask.done} aria-label={tr("انجام زیرکار")} onChange={event => setDraft({ ...draft, subtasks: draft.subtasks.map(item => item.id === subtask.id ? { ...item, done: event.target.checked } : item) })} className="w-5 h-5 accent-rose-500" /><input value={subtask.text} placeholder={tr("عنوان زیرکار")} aria-label={tr("عنوان زیرکار")} onChange={event => setDraft({ ...draft, subtasks: draft.subtasks.map(item => item.id === subtask.id ? { ...item, text: event.target.value } : item) })} className={`${input} flex-1`} /><button aria-label={tr("حذف زیرکار")} onClick={() => setDraft({ ...draft, subtasks: draft.subtasks.filter(item => item.id !== subtask.id) })}><X className="w-4 h-4 text-slate-400" /></button></div>)}</div><button className="mt-4 text-rose-500 text-sm" onClick={() => setDraft({ ...draft, subtasks: [...draft.subtasks, { id: id(), text: '', done: false }] })}>{tr("＋ افزودن زیرکار")}</button><button type="button" onClick={close} className="bounce-button w-full mt-5 rounded-2xl bg-gradient-to-l from-rose-500 to-orange-500 text-white py-3 font-semibold shadow-lg shadow-rose-200">{tr("ذخیره کار")}</button></div></div>}
+    {draft && <div dir={getLanguage() === 'fa' ? 'rtl' : 'ltr'} className="detail-enter fixed inset-0 z-30 flex flex-col bg-orange-50 dark:bg-slate-950"><div className="w-full max-w-md mx-auto p-4"><button onClick={close} aria-label={tr("بازگشت")} className="p-2 text-slate-500"><ArrowRight className="ltr:rotate-180" /></button></div><div className="w-full max-w-md mx-auto px-6 pb-24 overflow-auto"><input value={draft.title} onChange={event => setDraft({ ...draft, title: event.target.value })} placeholder={tr("عنوان کار")} aria-label={tr("عنوان کار")} className={`${input} text-xl font-bold py-3`} /><textarea value={draft.text} onChange={event => setDraft({ ...draft, text: event.target.value })} placeholder={tr("توضیحات...")} aria-label={tr("توضیحات")} className={`${input} resize-none h-20`} /><h2 className="font-bold text-sm my-4">{tr("زیرکارها")}</h2><div className="space-y-2">{draft.subtasks.map(subtask => <div key={subtask.id} className="flex items-center gap-2 rounded-2xl bg-white dark:bg-slate-800 p-3"><input type="checkbox" checked={subtask.done} aria-label={tr("انجام زیرکار")} onChange={event => setDraft({ ...draft, subtasks: draft.subtasks.map(item => item.id === subtask.id ? { ...item, done: event.target.checked } : item) })} className="w-5 h-5 accent-rose-500" /><input value={subtask.text} placeholder={tr("عنوان زیرکار")} aria-label={tr("عنوان زیرکار")} onChange={event => setDraft({ ...draft, subtasks: draft.subtasks.map(item => item.id === subtask.id ? { ...item, text: event.target.value } : item) })} className={`${input} flex-1`} /><button aria-label={tr("حذف زیرکار")} onClick={() => setDraft({ ...draft, subtasks: draft.subtasks.filter(item => item.id !== subtask.id) })}><X className="w-4 h-4 text-slate-400" /></button></div>)}</div><button className="mt-4 text-rose-500 text-sm" onClick={() => setDraft({ ...draft, subtasks: [...draft.subtasks, { id: id(), text: '', done: false }] })}>{tr("＋ افزودن زیرکار")}</button>{saveError && <p role="alert" className="mt-3 text-sm text-rose-600 dark:text-rose-300">{tr('ذخیره کار ممکن نشد.')}</p>}<button type="button" onClick={close} className="bounce-button w-full mt-5 rounded-2xl bg-gradient-to-l from-rose-500 to-orange-500 text-white py-3 font-semibold shadow-lg shadow-rose-200">{tr("ذخیره کار")}</button></div></div>}
   </>;
 }
 

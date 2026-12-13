@@ -1,48 +1,107 @@
-import { tr, getLanguage } from '@/lib/language';
-import { useState } from 'react';
-import { Bell, ContactRound, Heart, HeartHandshake, House, Phone, Plus, Trash2, X } from 'lucide-react';
+import { tr, digits } from '@/lib/language';
+import { useEffect, useState } from 'react';
+import { Bell, ContactRound, HeartHandshake, House, Phone, Plus, Trash2 } from 'lucide-react';
+import { dataChanged } from '@/lib/backupStorage';
+import { localDay } from '@/lib/habits';
 import { dialPerson, loadPeople, pickContact, readStoredPeople, savePeople, syncPeopleNotifications, type Person } from '@/lib/people';
-import { PageFrame } from './PageFrame';
+import { TimePicker } from './TimePicker';
 
-export function PeopleScreen() {
+const field = 'mt-1 w-full min-h-11 rounded-2xl border border-slate-200 dark:border-slate-700 bg-transparent px-3 py-2';
+const action = 'rounded-2xl bg-white/90 dark:bg-slate-900/90 p-3 text-sm font-semibold text-rose-600 dark:text-rose-300';
+const intervals = [[1, 'هر روز'], [7, 'هر هفته'], [14, 'هر دو هفته'], [30, 'هر ماه'], [90, 'هر سه ماه']] as const;
+
+export function PeopleList({ onOpen, onAdd, showEmpty = false }: {
+  onOpen: (id: string, trigger: HTMLElement) => void;
+  onAdd: (trigger: HTMLElement) => void;
+  showEmpty?: boolean;
+}) {
   const [people, setPeople] = useState(loadPeople);
-  const [open, setOpen] = useState(false);
-  const [name, setName] = useState('');
-  const [phone, setPhone] = useState('');
-  const [kind, setKind] = useState<'call' | 'visit'>('call');
-  const [interval, setInterval] = useState('7');
   const [message, setMessage] = useState('');
-  const persist = (update: (current: Person[]) => Person[], request = false) => {
-    let next: Person[];
+  useEffect(() => {
+    const refresh = () => setPeople(loadPeople());
+    window.addEventListener(dataChanged, refresh);
+    return () => window.removeEventListener(dataChanged, refresh);
+  }, []);
+  const mark = (person: Person) => {
     try {
-      next = update(readStoredPeople());
+      const now = new Date();
+      const next = readStoredPeople().map(item => item.id === person.id ? { ...item, lastContact: now.toISOString(), completedDays: [...new Set([...(Array.isArray(item.completedDays) ? item.completedDays : []), localDay(now)])] } : item);
       savePeople(next);
-    } catch {
-      setMessage('ذخیره تغییرات مخاطبین ممکن نشد.');
-      return false;
-    }
-    setPeople(next);
-    setMessage('');
-    void syncPeopleNotifications(next, request);
-    return true;
-  };
-  const add = () => {
-    if (!name.trim() || (kind === 'call' && !phone.trim())) return;
-    const person = { id: crypto.randomUUID(), name: name.trim(), phone: phone.trim(), kind, interval: Number(interval), lastContact: new Date().toISOString() };
-    if (!persist(current => [...current, person], true)) return;
-    setName(''); setPhone(''); setOpen(false);
-  };
-  const markContact = (person: Person) => {
-    return persist(current => current.map(item => item.id === person.id ? { ...item, lastContact: new Date().toISOString() } : item));
+      setMessage(tr('ارتباط ثبت شد.'));
+      void syncPeopleNotifications(next);
+    } catch { setMessage(tr('ذخیره تغییرات مخاطبین ممکن نشد.')); }
   };
   const call = async (person: Person) => {
-    try { await dialPerson(person.phone); if (person.kind !== 'visit') markContact(person); }
-    catch { setMessage('باز کردن شماره‌گیر ممکن نشد.'); }
+    try { await dialPerson(person.phone); if (person.kind !== 'visit') mark(person); }
+    catch { setMessage(tr('باز کردن شماره‌گیر ممکن نشد.')); }
   };
-  return <PageFrame icon={HeartHandshake} title={tr("یادی از دیگران")} subtitle={tr("گاهی یک احوال‌پرسی، یک دنیا دلگرمی است")}>
-    {!open ? <button onClick={() => setOpen(true)} aria-label={tr("افزودن عزیزان")} className="fixed z-30 right-5 bottom-24 w-14 h-14 rounded-2xl bg-gradient-to-br from-rose-500 to-orange-500 text-white shadow-lg shadow-rose-200 flex items-center justify-center transition-transform active:scale-95"><Plus className="w-6 h-6"/></button> : <section className="rounded-3xl bg-white/95 dark:bg-slate-900/95 p-5 shadow-xl shadow-rose-100 dark:shadow-none space-y-4"><div className="flex justify-between items-center"><h2 className="font-bold text-slate-800 dark:text-white">{tr("افزودن عزیزان")}</h2><button data-app-back onClick={() => setOpen(false)} aria-label={tr("بستن")}><X className="w-5 h-5 text-slate-400"/></button></div><button onClick={async () => { try { const contact = await pickContact(); setName(contact.name); setPhone(contact.phone); setMessage(''); } catch { setMessage('انتخاب مخاطب در این دستگاه در دسترس نیست؛ اطلاعات را دستی وارد کنید.'); } }} className="w-full flex justify-center items-center gap-2 rounded-2xl bg-rose-50 dark:bg-rose-500/15 text-rose-600 dark:text-rose-300 py-3 text-sm font-medium"><ContactRound className="w-4 h-4"/> {tr(" انتخاب از مخاطبین")}</button><label className="block text-sm text-slate-600 dark:text-slate-300">{tr("نام")}<input value={name} onChange={(event) => setName(event.target.value)} className="mt-1 w-full rounded-2xl border border-slate-200 dark:border-slate-700 bg-transparent px-4 py-3" placeholder={tr("نام عزیزتان")} /></label><fieldset><legend className="text-sm text-slate-600 dark:text-slate-300 mb-2">{tr("چه چیزی یادت بماند؟")}</legend><div className="grid grid-cols-2 gap-2">{([{ value: 'call', label: 'تماس', Icon: Phone }, { value: 'visit', label: 'سر زدن', Icon: House }] as const).map(({ value, label, Icon }) => <button type="button" key={value} aria-pressed={kind === value} onClick={() => setKind(value)} className={`flex items-center justify-center gap-2 rounded-2xl border py-3 text-sm transition-all ${kind === value ? 'border-rose-300 bg-rose-50 text-rose-600 dark:bg-rose-500/15 dark:text-rose-300' : 'border-slate-200 dark:border-slate-700 text-slate-500'}`}><Icon className="w-4 h-4"/>{tr(label)}</button>)}</div></fieldset><label className="block text-sm text-slate-600 dark:text-slate-300">{tr("شماره تماس ")}{kind === 'visit' && tr('(اختیاری)')}<input type="tel" dir="ltr" value={phone} onChange={(event) => setPhone(event.target.value)} className="mt-1 w-full rounded-2xl border border-slate-200 dark:border-slate-700 bg-transparent px-4 py-3 text-right" placeholder={tr("شماره تماس")} /></label><label className="block text-sm text-slate-600 dark:text-slate-300">{tr("یادآوری هر چند وقت یک‌بار؟")}<select value={interval} onChange={(event) => setInterval(event.target.value)} className="mt-1 w-full rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-4 py-3"><option value="1">{tr("هر روز")}</option><option value="7">{tr("هر هفته")}</option><option value="14">{tr("هر دو هفته")}</option><option value="30">{tr("هر ماه")}</option><option value="90">{tr("هر سه ماه")}</option></select></label><button disabled={!name.trim() || (kind === 'call' && !phone.trim())} onClick={add} className="w-full rounded-2xl bg-gradient-to-l from-rose-500 to-orange-500 text-white py-3 font-semibold shadow-lg shadow-rose-200 disabled:opacity-40">{tr("ذخیره و یادآوری")}</button></section>}
-    {message && <p role="status" className="mt-3 text-sm text-rose-600 dark:text-rose-300">{tr(message)}</p>}
-    <div className={`${open ? 'mt-6 ' : ''}space-y-3`}>{people.length === 0 && !open ? <div className="text-center py-16"><div className="relative inline-flex p-6 rounded-3xl bg-white/60 dark:bg-slate-900/60 backdrop-blur mb-4 shadow-lg shadow-rose-100"><Heart className="w-12 h-12 text-rose-300 dark:text-rose-400/70"/><div className="absolute -top-2 -right-2 text-amber-300 animate-twinkle"><Heart className="w-4 h-4 fill-current"/></div></div><h2 className="font-semibold text-slate-700 dark:text-slate-200 mb-1 text-lg">{tr("هنوز کسی اضافه نشده")}</h2><p className="text-sm text-slate-500 dark:text-slate-400">{tr("عزیزانت را اضافه کن تا یادت بمانند")}</p></div> : people.map((person) => <article key={person.id} className="flex items-center gap-3 p-4 rounded-3xl bg-white/90 dark:bg-slate-900/90 shadow-sm"><div className="w-12 h-12 rounded-2xl bg-rose-100 dark:bg-rose-500/20 text-rose-500 flex items-center justify-center"><Heart className="w-5 h-5"/></div><div className="flex-1 min-w-0"><h2 className="font-bold text-slate-800 dark:text-slate-100 truncate">{person.name}</h2><p className="text-xs text-slate-400 flex items-center gap-1 mt-1"><Bell className="w-3 h-3"/> {person.kind === 'visit' ? tr('سر زدن') : tr('تماس')} {tr(" · هر ")}{person.interval.toLocaleString(getLanguage() === 'fa' ? 'fa-IR' : 'en-US')} {tr(" روز")}</p></div>{person.kind === 'visit' && <button aria-label={`ثبت سر زدن به ${person.name}`} onClick={() => { if (markContact(person)) setMessage(`سر زدن به ${person.name} ثبت شد.`); }} className="p-3 rounded-2xl bg-amber-100 dark:bg-amber-500/20 text-amber-600 dark:text-amber-300"><House className="w-5 h-5"/></button>}{person.phone && <button aria-label={`تماس با ${person.name}`} onClick={() => void call(person)} className="p-3 rounded-2xl bg-emerald-100 dark:bg-emerald-500/20 text-emerald-600 dark:text-emerald-300"><Phone className="w-5 h-5"/></button>}<button aria-label={`حذف ${person.name}`} onClick={() => persist(current => current.filter(item => item.id !== person.id))} className="p-2 text-slate-300 hover:text-rose-500"><Trash2 className="w-4 h-4"/></button></article>)}</div>
-    <p className="text-center mt-6 text-xs text-slate-400">{tr("یادآوری‌ها در نسخه نصب‌شده برنامه فعال هستند.")}</p>
-  </PageFrame>;
+  if (!people.length && !showEmpty) return null;
+  return <section className="space-y-3" aria-labelledby="people-list-title">
+    <div className="flex flex-wrap items-center justify-between gap-2">
+      <h2 id="people-list-title" className="text-base font-bold">{tr('یادی از دیگران')}</h2>
+      {showEmpty && <button type="button" className={action} onClick={event => onAdd(event.currentTarget)}><Plus size={16} className="inline me-1" />{tr('افزودن عزیزان')}</button>}
+    </div>
+    {!people.length && <p className="py-3 text-sm text-slate-600 dark:text-slate-400">{tr('هنوز کسی اضافه نشده')}</p>}
+    {people.map(person => <article key={person.id} className="flex flex-wrap items-center gap-2 rounded-3xl bg-white/90 dark:bg-slate-900/90 p-3 shadow-sm">
+      <button type="button" className="min-w-36 min-h-11 flex-1 flex items-center gap-3 text-start" onClick={event => onOpen(person.id, event.currentTarget)}>
+        <HeartHandshake size={22} className="shrink-0 text-rose-500" aria-hidden="true" />
+        <span className="min-w-0"><strong dir="auto" className="block break-words">{person.name}</strong><span className="flex flex-wrap items-center gap-1 text-xs text-slate-600 dark:text-slate-400"><Bell size={12} aria-hidden="true"/>{tr(person.kind === 'visit' ? 'سر زدن' : 'تماس')} · {tr(intervals.find(([number]) => number === person.interval)?.[1] ?? 'هر')} {intervals.some(([number]) => number === person.interval) ? '' : `${digits(person.interval)} ${tr('روز')}`}{person.time && <bdi dir="ltr"> · {digits(person.time)}</bdi>}</span></span>
+      </button>
+      {person.kind === 'visit' && <button type="button" aria-label={`${tr('ثبت سر زدن')} · ${person.name}`} className="grid min-w-11 min-h-11 place-items-center rounded-2xl bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300" onClick={() => mark(person)}><House size={18} aria-hidden="true" /></button>}
+      {person.phone && <button type="button" aria-label={`${tr('تماس')} · ${person.name}`} className="grid min-w-11 min-h-11 place-items-center rounded-2xl bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300" onClick={() => void call(person)}><Phone size={18} aria-hidden="true" /></button>}
+    </article>)}
+    {message && <p role="status" className="text-sm text-rose-600 dark:text-rose-300">{message}</p>}
+  </section>;
+}
+
+export function PersonEditor({ person, onClose }: { person?: Person; onClose: () => void }) {
+  const [draft, setDraft] = useState<Person>(() => ({
+    id: crypto.randomUUID(), name: '', phone: '', kind: 'call', interval: 7, lastContact: '', firstContact: localDay(), time: '09:00', ...person,
+  }));
+  const [scheduled, setScheduled] = useState(!person || !!person.firstContact);
+  const [message, setMessage] = useState('');
+  const update = (change: Partial<Person>) => setDraft(current => ({ ...current, ...change }));
+  const save = (remove: boolean) => {
+    const records = readStoredPeople();
+    if (person && !records.some(item => item.id === person.id)) throw new Error('missing');
+    if (remove) return records.filter(item => item.id !== draft.id);
+    const saved = { ...draft, name: draft.name.trim(), phone: draft.phone.trim() };
+    if (!scheduled) {
+      delete saved.firstContact;
+      delete saved.time;
+    }
+    return person ? records.map(item => item.id === draft.id ? saved : item) : [...records, saved];
+  };
+  const persist = (remove = false) => {
+    try {
+      const next = save(remove);
+      savePeople(next);
+      void syncPeopleNotifications(next, !remove);
+      onClose();
+    } catch { setMessage(tr('ذخیره تغییرات مخاطبین ممکن نشد.')); }
+  };
+  const valid = !!draft.name.trim() && (!scheduled || (!!draft.firstContact && !!draft.time));
+  return <form className="rounded-3xl bg-white/95 dark:bg-slate-900/95 p-5 space-y-4 shadow-sm" onSubmit={event => { event.preventDefault(); if (valid) persist(); }}>
+    <label className="block text-sm">{tr('نام یا عنوان')}<input autoComplete="off" className={field} value={draft.name} onChange={event => update({ name: event.target.value })} required /></label>
+    <fieldset className="flex flex-wrap gap-3 text-sm"><legend className="mb-2">{tr('چه چیزی یادت بماند؟')}</legend>
+      {(['call', 'visit'] as const).map(kind => <label key={kind} className="flex min-h-11 items-center gap-2 rounded-2xl border border-slate-200 dark:border-slate-700 p-2"><input type="radio" name="check-in-kind" checked={(draft.kind ?? 'call') === kind} onChange={() => update({ kind })} className="accent-rose-600" />{tr(kind === 'call' ? 'تماس' : 'سر زدن')}</label>)}
+    </fieldset>
+    <button type="button" className="min-h-11 text-sm font-semibold text-rose-700 dark:text-rose-300" onClick={async () => {
+      try { const contact = await pickContact(); update({ name: contact.name, phone: contact.phone }); setMessage(''); }
+      catch { setMessage(tr('انتخاب مخاطب در این دستگاه در دسترس نیست؛ اطلاعات را دستی وارد کنید.')); }
+    }}><ContactRound size={16} className="inline me-2" />{tr('انتخاب از مخاطبین')}</button>
+    <label className="block text-sm">{tr('شماره تماس')} {tr('(اختیاری)')}<input type="tel" dir="ltr" autoComplete="off" value={draft.phone} onChange={event => update({ phone: event.target.value })} className={field} /></label>
+    {person && !person.firstContact && <label className="flex min-h-11 gap-2 items-center text-sm"><input type="checkbox" checked={scheduled} onChange={event => setScheduled(event.target.checked)} className="accent-rose-600" />{tr('انتخاب زمان شروع')}</label>}
+    {scheduled && <>
+      <label className="block text-sm">{tr('تاریخ شروع')}<input type="date" required dir="ltr" className={field} value={draft.firstContact ?? ''} onChange={event => update({ firstContact: event.target.value })} /></label>
+      <TimePicker label={tr('ساعت')} value={draft.time ?? '09:00'} onChange={time => update({ time })} />
+    </>}
+    <label className="block text-sm">{tr('یادآوری هر چند وقت یک‌بار؟')}<select className={`${field} bg-white dark:bg-slate-900`} value={draft.interval} onChange={event => update({ interval: Number(event.target.value) })}>
+      {!intervals.some(([days]) => days === draft.interval) && <option value={draft.interval}>{digits(draft.interval)} {tr('روز')}</option>}
+      {intervals.map(([days, label]) => <option key={days} value={days}>{tr(label)}</option>)}
+    </select></label>
+    {message && <p role="alert" className="text-sm text-rose-700 dark:text-rose-300">{message}</p>}
+    <button type="submit" disabled={!valid} className="w-full min-h-11 rounded-2xl bg-rose-700 px-4 py-2 text-white font-semibold disabled:opacity-50">{tr('ذخیره و یادآوری')}</button>
+    {person && <button type="button" className="min-h-11 text-sm text-rose-700 dark:text-rose-300" onClick={() => { if (window.confirm(`${tr('این احوال‌پرسی و یادآورهای آن حذف شود؟')}\n${person.name}`)) persist(true); }}><Trash2 size={16} className="inline me-2" />{tr('حذف یادآور')}</button>}
+  </form>;
 }

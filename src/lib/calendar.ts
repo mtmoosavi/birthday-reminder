@@ -3,7 +3,7 @@ import { Capacitor } from '@capacitor/core';
 import { reminderSyncMessage, syncReminderFamily, type ReminderCandidate } from './reminderSync';
 import { tr } from './language';
 
-export type CalendarEvent = { id: string; notificationId: number; title: string; date: string; time: string; reminder: boolean };
+export type CalendarEvent = { id: string; notificationId: number; title: string; date: string; time: string; reminder: boolean; kind?: 'personal' };
 const key = 'calendar-events';
 
 export function readStoredCalendarEvents(): CalendarEvent[] {

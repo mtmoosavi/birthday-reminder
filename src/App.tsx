@@ -7,13 +7,12 @@ import { isDialogBackdropClick } from '@/lib/dialog';
 import { useState, useEffect, useMemo, useCallback, useRef } from "react";
 import { createPortal } from "react-dom";
 import { App as NativeApp } from "@capacitor/app";
-import { Cake, Plus, Bell, Pencil, Trash2, Sparkles, Gift, Star, Music, PartyPopper, ChevronDown, X, Heart } from "lucide-react";
+import { Bell, Pencil, Trash2, Sparkles, Gift, Star, Music, PartyPopper, ChevronDown, X, Heart } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent } from "@/components/ui/card";
-import { SettingsScreen } from "@/components/SettingsScreen";
-import { PageHeading } from "@/components/PageFrame";
+import { SettingsScreen, type SettingsPage } from "@/components/SettingsScreen";
 import { BirthdayReminderEditor, reminderSummary } from "@/components/BirthdayReminderEditor";
 import { cn } from "@/lib/utils";
 import { toJalali, getDaysUntil, getMonthName, daysInJalaliMonth, isValidJalaliDate, formatJalaliDate } from "@/lib/jalali";
@@ -44,13 +43,22 @@ const CONFETTI_COLORS = ["#f43f5e", "#fb7185", "#f97316", "#fbbf24", "#34d399", 
 type PickerType = "year" | "month" | "day" | null;
 type BirthdayReminderChange = Pick<Birthday, 'reminderMode' | 'reminder'>;
 
-export default function App({ theme, setTheme, showSettings, setShowSettings, settingsContainer, shop }: {
+type BirthdayEditorRequest = { key: number; id?: string; onExit: () => void };
+
+export default function App({ theme, setTheme, showSettings, setShowSettings, settingsContainer, settingsStart, shop, remindersHeader, remindersFooter, showBirthdays, editorRequest, editorContainer, onEditBirthday }: {
   theme: ThemeId;
   setTheme: (theme: ThemeId) => void;
   showSettings: boolean;
-  setShowSettings: (show: boolean, opener?: HTMLElement) => void;
+  setShowSettings: (show: boolean, opener?: HTMLElement, initial?: SettingsPage) => void;
   settingsContainer: HTMLElement | null;
+  settingsStart: SettingsPage;
   shop: React.ReactNode;
+  remindersHeader: React.ReactNode;
+  remindersFooter: React.ReactNode;
+  showBirthdays: boolean;
+  editorRequest?: BirthdayEditorRequest;
+  editorContainer: HTMLElement | null;
+  onEditBirthday: (id: string, trigger: HTMLElement) => void;
 }) {
   const [settings, setSettings] = useState<ReminderSettings>(() => loadSettings());
   const [birthdays, setBirthdays] = useState<Birthday[]>(() => loadBirthdays(settings));
@@ -63,13 +71,11 @@ export default function App({ theme, setTheme, showSettings, setShowSettings, se
   const [editingId, setEditingId] = useState<string | null>(null);
   const [dateError, setDateError] = useState(false);
   const [formSaveFailed, setFormSaveFailed] = useState(false);
-  const formRef = useRef<HTMLDivElement>(null);
   const deleteDialogRef = useRef<HTMLDialogElement>(null);
   const [pendingDelete, setPendingDelete] = useState<Birthday | null>(null);
   const [deleteFailed, setDeleteFailed] = useState(false);
   const [confetti, setConfetti] = useState<{ id: number; x: number; color: string; delay: number }[]>([]);
   const [activePicker, setActivePicker] = useState<PickerType>(null);
-  const [settingsStart, setSettingsStart] = useState<'list' | 'birthdays'>('list');
   const [permission, setPermission] = useState<string>("prompt");
   const [resumeCount, setResumeCount] = useState(0);
   const language = getLanguage();
@@ -88,10 +94,6 @@ export default function App({ theme, setTheme, showSettings, setShowSettings, se
       // The current schedules stay effective. A future save will retry the migration.
     }
   }, [settings]);
-
-  useEffect(() => {
-    if (!showSettings) setSettingsStart('list');
-  }, [showSettings]);
 
   useEffect(() => {
     const dialog = deleteDialogRef.current;
@@ -186,8 +188,14 @@ export default function App({ theme, setTheme, showSettings, setShowSettings, se
     setFormSaveFailed(false);
     setEditingId(birthday?.id ?? null);
     setShowForm(true);
-    requestAnimationFrame(() => formRef.current?.scrollIntoView({ block: "nearest" }));
   };
+
+  useEffect(() => {
+    if (!editorRequest) { setShowForm(false); setActivePicker(null); setReminderId(null); return; }
+    const birthday = editorRequest.id ? loadBirthdays(loadSettings()).find(item => item.id === editorRequest.id) : undefined;
+    if (!editorRequest.id || birthday) openBirthdayForm(birthday);
+  }, [editorRequest?.key]);
+  const closeBirthdayForm = () => { setShowForm(false); setActivePicker(null); editorRequest?.onExit(); };
 
   const saveBirthday = () => {
     if (!name.trim() || !validDraft) return;
@@ -198,7 +206,7 @@ export default function App({ theme, setTheme, showSettings, setShowSettings, se
         ...fields,
         note: note === (birthday.note ?? "") ? birthday.note : fields.note,
       }));
-      if (saved) setShowForm(false);
+      if (saved) closeBirthdayForm();
       setFormSaveFailed(!saved);
       return;
     }
@@ -211,7 +219,7 @@ export default function App({ theme, setTheme, showSettings, setShowSettings, se
       setFormSaveFailed(true);
       return;
     }
-    setShowForm(false);
+    closeBirthdayForm();
     setFormSaveFailed(false);
 
     // Trigger confetti
@@ -309,7 +317,7 @@ export default function App({ theme, setTheme, showSettings, setShowSettings, se
           canShowBanner={isNative}
           birthdayCount={birthdays.length}
           onClearAll={clearAllBirthdays}
-          onBack={() => { setSettingsStart('list'); setShowSettings(false); }}
+          onBack={() => setShowSettings(false)}
           theme={theme}
           onToggleTheme={() => setTheme(themeMode(theme) === "dark" ? "light" : "dark")}
           onSelectTheme={setTheme}
@@ -341,7 +349,8 @@ export default function App({ theme, setTheme, showSettings, setShowSettings, se
       )}
 
       <div className="relative max-w-md mx-auto px-4 app-page-top pb-24">
-        <PageHeading icon={Cake} title={tr("یادآور تولد")} subtitle={tr("هیچ روز خاصی را از دست نده")} />
+        {remindersHeader}
+        <section hidden={!showBirthdays} className="space-y-3" aria-label={tr('تولدها')}>
 
         {/* Today's birthdays celebration */}
         {todayBirthdays.length > 0 && (
@@ -409,21 +418,13 @@ export default function App({ theme, setTheme, showSettings, setShowSettings, se
         )}
 
         {/* Add button */}
-        {!showForm ? (
-          <Button
-            onClick={() => openBirthdayForm()}
-            aria-label={tr("افزودن تولد")}
-            className="fixed z-30 right-5 bottom-24 w-14 h-14 p-0 rounded-2xl bg-gradient-to-br from-rose-500 to-orange-500 text-white shadow-lg shadow-rose-200 transition-transform active:scale-95"
-          >
-            <Plus className="w-6 h-6" />
-          </Button>
-        ) : (
-          <Card ref={formRef} data-no-swipe className="mb-6 scroll-mt-4 rounded-3xl border-0 shadow-xl shadow-rose-100 dark:shadow-none bg-white/95 dark:bg-slate-900/95 backdrop-blur">
+        {showForm && editorRequest && editorContainer && createPortal(
+          <Card data-no-swipe className="mb-6 scroll-mt-4 rounded-3xl border-0 shadow-xl shadow-rose-100 dark:shadow-none bg-white/95 dark:bg-slate-900/95 backdrop-blur">
             <CardContent className="p-6 space-y-4">
               <div className="flex items-center justify-between">
                 <h3 className="font-semibold text-slate-800 dark:text-slate-100 text-lg">{tr(editingId === null ? "تولد جدید" : "ویرایش تولد")}</h3>
                 <button data-app-back
-                  onClick={() => setShowForm(false)}
+                  onClick={closeBirthdayForm}
                   className="text-slate-600 dark:text-slate-300 hover:text-slate-800 dark:hover:text-white text-sm transition-colors"
                 >
                   {tr("انصراف")}
@@ -505,6 +506,7 @@ export default function App({ theme, setTheme, showSettings, setShowSettings, se
               {formSaveFailed && <p role="alert" className="text-sm text-rose-600 dark:text-rose-400">
                 {language === 'fa' ? 'تولد ذخیره نشد. دوباره تلاش کنید.' : 'Could not save the birthday. Try again.'}
               </p>}
+              {editingId && <button type="button" onClick={() => setReminderId(editingId)} className="min-h-11 text-sm text-rose-700 dark:text-rose-300">{tr('تنظیم یادآوری')}</button>}
               <Button
                 onClick={saveBirthday}
                 disabled={!name.trim() || !validDraft}
@@ -514,7 +516,7 @@ export default function App({ theme, setTheme, showSettings, setShowSettings, se
                 {tr(editingId === null ? "ذخیره تولد" : "ذخیره تغییرات")}
               </Button>
             </CardContent>
-          </Card>
+          </Card>, editorContainer
         )}
 
         {/* Birthday list */}
@@ -523,7 +525,7 @@ export default function App({ theme, setTheme, showSettings, setShowSettings, se
             ? partialReminderRestore
             : 'به‌روزرسانی اعلان‌های تولد انجام نشد. تنظیمات اعلان را بررسی کنید.')}
         </p>}
-        <button type="button" onClick={event => { setSettingsStart('birthdays'); setShowSettings(true, event.currentTarget); }} className="mb-4 text-sm font-semibold text-rose-600 dark:text-rose-400">{tr('پیش‌فرض یادآوری تولدها')}</button>
+        <button type="button" onClick={event => setShowSettings(true, event.currentTarget, 'birthdays')} className="mb-4 text-sm font-semibold text-rose-600 dark:text-rose-400">{tr('پیش‌فرض یادآوری تولدها')}</button>
         {sortedBirthdays.length === 0 ? (
           <div className="text-center py-16">
             <div className="relative inline-flex p-6 rounded-3xl bg-white/60 dark:bg-slate-900/60 backdrop-blur mb-4 shadow-lg shadow-rose-100">
@@ -591,7 +593,7 @@ export default function App({ theme, setTheme, showSettings, setShowSettings, se
                           )}
                         </div>
                         <button type="button" aria-label={`${tr("تنظیم یادآوری")}: ${b.name}`} onClick={() => setReminderId(b.id)} className={cn("p-2 rounded-xl", status === "today" ? "text-white" : "text-rose-500")}><Bell className="w-4 h-4" /></button>
-                        <button type="button" aria-label={`${tr("ویرایش تولد")}: ${b.name}`} onClick={() => openBirthdayForm(b)} className={cn("p-2 rounded-xl", status === "today" ? "text-white" : "text-slate-500 dark:text-slate-300")}><Pencil className="w-4 h-4" /></button>
+                        <button type="button" aria-label={`${tr("ویرایش تولد")}: ${b.name}`} onClick={event => onEditBirthday(b.id, event.currentTarget)} className={cn("p-2 rounded-xl", status === "today" ? "text-white" : "text-slate-500 dark:text-slate-300")}><Pencil className="w-4 h-4" /></button>
                         <button
                           type="button"
                           aria-label={`${tr("حذف تولد")}: ${b.name}`}
@@ -612,8 +614,8 @@ export default function App({ theme, setTheme, showSettings, setShowSettings, se
           </div>
         )}
 
-        {/* Bottom padding for safe area */}
-        <div className="h-4" />
+        </section>
+        {remindersFooter}
       </div>
 
       <dialog
@@ -643,7 +645,7 @@ export default function App({ theme, setTheme, showSettings, setShowSettings, se
         const reminder = effectiveBirthdayReminder(draft, settings);
         const next = unsavedReminder ? undefined : birthdayReminderTimes(birthday, reminder, now)[0];
         const nextDate = next && toJalali(next.when);
-        return <div data-no-swipe className="fixed inset-0 z-50 flex items-end justify-center bg-black/40" onClick={closeBirthdayReminder}><section role="dialog" aria-modal="true" aria-label={`${tr("یادآوری تولد")}: ${birthday.name}`} onClick={event => event.stopPropagation()} className="w-full max-w-md max-h-[85dvh] overflow-y-auto rounded-t-3xl bg-white dark:bg-slate-900 p-6 space-y-4 shadow-xl">
+        const reminderSheet = <div data-no-swipe className="fixed inset-0 z-50 flex items-end justify-center bg-black/40" onClick={closeBirthdayReminder}><section role="dialog" aria-modal="true" aria-label={`${tr("یادآوری تولد")}: ${birthday.name}`} onClick={event => event.stopPropagation()} className="w-full max-w-md max-h-[85dvh] overflow-y-auto rounded-t-3xl bg-white dark:bg-slate-900 p-6 space-y-4 shadow-xl">
           <div className="flex justify-between items-center"><h2 className="font-bold text-lg">{tr("یادآوری تولد ")}{birthday.name}</h2><button type="button" data-app-back aria-label={tr("بستن")} onClick={closeBirthdayReminder}><X className="w-5 h-5" /></button></div>
           <fieldset className="space-y-2">
             <legend className="text-sm font-semibold mb-2">{tr('یادآوری')}</legend>
@@ -670,10 +672,11 @@ export default function App({ theme, setTheme, showSettings, setShowSettings, se
           {!isNative && <p className="text-xs text-slate-500">{tr("اعلان‌ها در نسخه نصب‌شده گوشی فعال می‌شوند.")}</p>}
           {!unsavedReminder && <button type="button" onClick={closeBirthdayReminder} className="w-full rounded-2xl bg-gradient-to-l from-rose-500 to-orange-500 py-3 text-white font-semibold">{tr("انجام شد")}</button>}
         </section></div>;
+        return editorContainer ? createPortal(reminderSheet, editorContainer) : reminderSheet;
       })()}
 
       {/* Mobile Bottom Sheet Picker */}
-      {activePicker && (
+      {activePicker && editorContainer && createPortal(
         <div data-no-swipe className="fixed inset-0 z-50 flex items-end justify-center">
           {/* Backdrop */}
           <div
@@ -732,7 +735,7 @@ export default function App({ theme, setTheme, showSettings, setShowSettings, se
               </div>
             </div>
           </div>
-        </div>
+        </div>, editorContainer
       )}
 
       <style>{`

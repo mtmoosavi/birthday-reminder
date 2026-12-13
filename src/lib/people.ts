@@ -11,6 +11,9 @@ export interface Person {
   kind?: 'call' | 'visit';
   interval: number;
   lastContact: string;
+  firstContact?: string;
+  time?: string;
+  completedDays?: string[];
 }
 
 const KEY = 'remember-people';
@@ -50,19 +53,36 @@ export function syncPeopleNotifications(people: Person[], request = false) {
   return syncReminderFamily('contact', (now, pending) => contactCandidates(people, now, pending), request);
 }
 
+function firstOccurrence(person: Person): Date {
+  if (person.firstContact && person.time) return new Date(`${person.firstContact}T${person.time}`);
+  const due = new Date(person.lastContact);
+  due.setDate(due.getDate() + person.interval);
+  due.setHours(9, 0, 0, 0);
+  return due;
+}
+
+const civilDay = (date: Date) => Date.UTC(date.getFullYear(), date.getMonth(), date.getDate());
+
+export function personOccurrence(person: Person, day: Date): Date | null {
+  const first = firstOccurrence(person);
+  const days = (civilDay(day) - civilDay(first)) / 86_400_000;
+  if (!Number.isFinite(days) || days < 0 || days % person.interval) return null;
+  if (person.firstContact && civilDay(new Date(person.lastContact)) === civilDay(day)) return null;
+  first.setDate(first.getDate() + days);
+  return first;
+}
+
 export function contactCandidates(people: Person[], now: Date, pending: PendingLocalNotificationSchema[]): ReminderCandidate[] {
   const english = getLanguage() === 'en';
   const anchors = new Map(pending.filter(item => item.extra?.kind === 'contact').map(item => [item.extra?.personId, item.extra]));
   return people.flatMap(person => {
-    const due = new Date(person.lastContact);
-    due.setDate(due.getDate() + person.interval);
-    due.setHours(9, 0, 0, 0);
+    const due = firstOccurrence(person);
     const contactDue = due.getTime();
     if (!Number.isFinite(contactDue) || !Number.isInteger(person.interval) || person.interval <= 0) return [];
 
     const previous = anchors.get(person.id);
     // Keep the same overdue alert on repeat syncs, including permission recovery.
-    const contactAnchor = previous?.contactDue === contactDue && Number.isFinite(previous.contactAnchor)
+    const contactAnchor = person.firstContact ? contactDue : previous?.contactDue === contactDue && Number.isFinite(previous.contactAnchor)
       ? Number(previous.contactAnchor)
       : due <= now ? Math.ceil(now.getTime() / 1000) * 1000 + 60_000 : contactDue;
     const first = new Date(contactAnchor);
@@ -76,6 +96,7 @@ export function contactCandidates(people: Person[], now: Date, pending: PendingL
       const nextAt = at.getTime();
       if (!Number.isFinite(nextAt)) break;
       if (at <= now) continue;
+      if (person.firstContact && civilDay(new Date(person.lastContact)) === civilDay(at)) continue;
       candidates.push({
         recordId: person.id, occurrence: index, nextAt,
         notification: {

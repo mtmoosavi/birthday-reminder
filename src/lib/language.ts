@@ -2,6 +2,17 @@ export type Language = 'fa' | 'en';
 const key = 'birthday-reminder-language';
 export const partialReminderRestore = 'اطلاعات بازیابی شد، اما بعضی یادآوری‌ها ثبت نشدند. مجوز اعلان‌ها را بررسی کنید. با بازگشت به برنامه دوباره تلاش می‌کنیم.';
 const english: Record<string, string> = {
+  'یادآورها': 'Reminders', 'برنامه روزانه': 'Daily plan', 'دفترچه': 'Notebook', 'تولد، احوال‌پرسی و یادآورهای شخصی': 'Birthdays, check-ins and personal reminders',
+  'نوع یادآور': 'Reminder type', 'همه': 'All', 'برای خودم': 'For myself', 'برای دیگران': 'For others',
+  'نوع یادآور را انتخاب کنید.': 'Choose a reminder type.', 'تولد': 'Birthday', 'احوال‌پرسی': 'Check-in', 'یادآور شخصی': 'Personal reminder', 'یادآورهای شخصی': 'Personal reminders',
+  'ویرایش احوال‌پرسی': 'Edit check-in', 'نام یا عنوان': 'Name or title', 'انتخاب زمان شروع': 'Choose a start time', 'تاریخ شروع': 'Start date',
+  'هنوز یادآور شخصی ثبت نشده است.': 'No personal reminders yet.', 'ارتباط ثبت شد.': 'Check-in recorded.', 'ثبت سر زدن': 'Record visit',
+  'این احوال‌پرسی و یادآورهای آن حذف شود؟': 'Delete this check-in and its reminders?', 'حذف یادآور': 'Delete reminder',
+  'این برنامه و یادآور آن حذف شود؟': 'Delete this event and its reminder?', 'باز کردن برنامه این روز': 'Open this day’s plan', 'بازگشت به امروز': 'Go to today',
+  'برنامه روز انتخاب‌شده': 'Plan for the selected day', 'زمان‌بندی روز': 'Day’s schedule', 'انتخاب تاریخ': 'Choose date', 'یادداشت‌ها و لیست‌ها': 'Notes and lists',
+  'در حال بررسی دسترسی…': 'Checking access…', 'این بخش با خرید تکی یا نسخه کامل فعال می‌شود.': 'Available with an individual purchase or the full version.',
+  'باز کردن فروشگاه': 'Open Store', 'این مورد پیدا نشد': 'Item unavailable', 'ممکن است حذف شده باشد.': 'The saved item may have been deleted.',
+  'ذخیره کار ممکن نشد.': 'Could not save the task.', 'ذخیره لیست ممکن نشد.': 'Could not save the list.',
   [partialReminderRestore]: 'Your data was restored, but some reminders could not be scheduled. Check notification permissions. We’ll retry when you return to the app.',
   'ویجت صفحه اصلی': 'Home screen widget', 'بخش‌های اضافی ویجت': 'Extra widget sections',
   'ویجت همیشه بخش امروز را نشان می‌دهد. برای دیدن بخش‌های بیشتر، ارتفاع ویجت را افزایش دهید.': 'The widget always shows Today. Resize it vertically to see more sections.',

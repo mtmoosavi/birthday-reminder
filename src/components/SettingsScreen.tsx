@@ -40,11 +40,11 @@ interface SettingsScreenProps {
   onSelectTheme: (theme: ThemeId) => void;
   birthdayDefaults: ReminderSettings;
   onBirthdayDefaultsChange: (settings: ReminderSettings) => boolean;
-  initialPage: 'list' | 'birthdays';
+  initialPage: SettingsPage;
   shop: React.ReactNode;
 }
 
-type SettingsPage = 'list' | 'reminders' | 'birthdays' | 'appearance' | 'today' | 'backup' | 'manage' | 'shop';
+export type SettingsPage = 'list' | 'reminders' | 'birthdays' | 'appearance' | 'today' | 'backup' | 'manage' | 'shop';
 
 export function SettingsScreen({
   permission,

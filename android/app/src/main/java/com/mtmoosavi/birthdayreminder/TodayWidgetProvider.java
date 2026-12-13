@@ -7,6 +7,7 @@ import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.net.Uri;
 import android.os.Bundle;
 import android.view.View;
 import android.widget.RemoteViews;
@@ -59,7 +60,8 @@ public class TodayWidgetProvider extends AppWidgetProvider {
                 row.setTextViewText(R.id.widget_row, lines.get(index));
                 views.addView(index < rowsPerColumn ? R.id.widget_body : R.id.widget_body_secondary, row);
             }
-            views.setOnClickPendingIntent(R.id.widget_root, PendingIntent.getActivity(context, 0, new Intent(context, MainActivity.class), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
+            Intent openToday = new Intent(Intent.ACTION_VIEW, Uri.parse("birthday-reminder://today"), context, MainActivity.class);
+            views.setOnClickPendingIntent(R.id.widget_root, PendingIntent.getActivity(context, 0, openToday, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
             manager.updateAppWidget(id, views);
         }
     }

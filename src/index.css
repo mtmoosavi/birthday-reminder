@@ -16,7 +16,7 @@
 .time-picker-field { min-width: 0; }
 .time-picker-trigger { display: flex; align-items: center; justify-content: space-between; gap: .5rem; width: 100%; min-height: 48px; margin-top: .5rem; padding: .75rem 1rem; border: 1px solid #e2e8f0; border-radius: 1rem; background: #fff; color: #1e293b; text-align: start; }
 .time-picker-trigger svg { flex: none; color: rgb(var(--rose-600, 225 29 72)); }
-.time-picker-dialog { position: fixed; inset: auto 0 0; width: min(100%, 12rem); max-height: calc(100dvh - 1rem); margin: 0 auto; padding: 1rem .75rem max(1rem, env(safe-area-inset-bottom)); border: 0; border-radius: 1.5rem 1.5rem 0 0; background: #fff; color: #1e293b; box-shadow: 0 16px 48px #0f172a40; }
+.time-picker-dialog { position: fixed; inset: auto 0 0; width: min(100%, 12rem); max-height: calc(100dvh - 1rem); margin: 0 auto; padding: 1rem .75rem max(1rem, var(--app-safe-bottom)); border: 0; border-radius: 1.5rem 1.5rem 0 0; background: #fff; color: #1e293b; box-shadow: 0 16px 48px #0f172a40; }
 .time-picker-dialog::backdrop { background: #0f172a80; }
 .time-picker-title { font-size: 1.125rem; font-weight: 700; }
 .time-picker-columns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; margin-top: .75rem; }
@@ -38,7 +38,14 @@
 .dark .time-picker-actions button:first-child { color: rgb(var(--rose-300, 253 164 175)); }
 
 .today-screen { display: grid; gap: .75rem; color: #1e293b; }
-.app-page-top { padding-top: max(1.5rem, env(safe-area-inset-top)); }
+:root {
+  --app-safe-top: max(env(safe-area-inset-top, 0px), var(--native-cutout-top, 0px));
+  --app-safe-bottom: max(env(safe-area-inset-bottom, 0px), var(--native-cutout-bottom, 0px));
+  --app-safe-left: max(env(safe-area-inset-left, 0px), var(--native-cutout-left, 0px));
+  --app-safe-right: max(env(safe-area-inset-right, 0px), var(--native-cutout-right, 0px));
+}
+.app-safe-inline { padding-left: var(--app-safe-left); padding-right: var(--app-safe-right); }
+.app-page-top { padding-top: max(1.5rem, var(--app-safe-top)); }
 .today-clock { position: relative; width: 100%; max-width: 26rem; aspect-ratio: 1; margin-inline: auto; container-type: inline-size; }
 .today-ring-outer, .today-ring-inner, .today-ring { position: absolute; border-radius: 50%; }
 .today-ring-outer { inset: 11%; border: 1px solid rgb(var(--rose-200, 254 205 211)); background: var(--today-dial-surface, #fff); box-shadow: 0 8px 24px rgb(var(--rose-500, 244 63 94) / .08); }
@@ -106,7 +113,7 @@
 .dark .today-section-header button, .dark .today-agenda summary { color: rgb(var(--rose-300, 253 164 175)); }
 .dark .today-section li { border-color: #334155; }
 
-.app-nav { position: fixed; z-index: 40; inset: auto 0 0; display: flex; justify-content: center; padding: 0 .5rem max(1rem, env(safe-area-inset-bottom)); pointer-events: none; transition: opacity .2s, transform .2s; }
+.app-nav { position: fixed; z-index: 40; inset: auto 0 0; display: flex; justify-content: center; padding: 0 .5rem max(1rem, var(--app-safe-bottom)); pointer-events: none; transition: opacity .2s, transform .2s; }
 .app-nav-hidden { opacity: 0; transform: translateY(.75rem) scale(.9); }
 .app-nav-bar { pointer-events: auto; display: flex; min-width: 0; max-width: 100%; padding: 3px; border: 1px solid #e2e8f0; border-radius: 999px; background: rgb(255 255 255 / .9); backdrop-filter: blur(16px); box-shadow: 0 6px 22px #0f172a22; }
 .app-nav-hidden .app-nav-bar { pointer-events: none; }
@@ -119,7 +126,7 @@
 .app-nav-dragging { z-index: 1; cursor: grabbing; }
 .app-settings-button { display: inline-flex; min-height: 44px; min-width: 44px; align-items: center; justify-content: center; padding: .375rem .625rem; border: 1px solid #e2e8f0; border-radius: 1rem; background: rgb(255 255 255 / .9); color: #475569; }
 .app-settings-button svg { flex: none; }
-.app-nav-dialog { pointer-events: auto; width: min(calc(100% - 1rem), 28rem); max-height: calc(100dvh - 2rem); position: fixed; inset: auto 0 max(.5rem, env(safe-area-inset-bottom)); margin: 0 auto; padding: 1rem; border-radius: 1.25rem; background: #fff; color: #1e293b; overscroll-behavior: contain; }
+.app-nav-dialog { pointer-events: auto; width: min(calc(100% - 1rem), 28rem); max-height: calc(100dvh - 2rem); position: fixed; inset: auto 0 max(.5rem, var(--app-safe-bottom)); margin: 0 auto; padding: 1rem; border-radius: 1.25rem; background: #fff; color: #1e293b; overscroll-behavior: contain; }
 .app-nav-dialog::backdrop { background: #0f172a80; }
 .app-nav-dialog-head { display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
 .app-nav-dialog-head h2 { font-size: 1.125rem; font-weight: 750; }
@@ -267,10 +274,10 @@ h1[tabindex="-1"]:focus { outline: none; }
 
   /* Respect phone safe areas (notch / gesture bar) */
   .safe-top {
-    padding-top: env(safe-area-inset-top, 0px);
+    padding-top: var(--app-safe-top);
   }
   .safe-bottom {
-    padding-bottom: env(safe-area-inset-bottom, 0px);
+    padding-bottom: var(--app-safe-bottom);
   }
 
   /* Tabular Persian digits look better with these */

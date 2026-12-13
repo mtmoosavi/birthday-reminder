@@ -156,8 +156,8 @@ export function NavigationBar({ tabs, active, hidden, onSelect, onReorder }: {
           }}
           onClick={event => { if ((event.detail === 0 || !suppressClick.current) && !editing) onSelect(index); suppressClick.current = false; }}
           className={`app-nav-tab${editing && id !== 'store' && drag?.id !== id ? ' app-nav-wiggle' : ''}${drag?.id === id ? ' app-nav-dragging' : ''}`}
-          style={{ transform: drag?.id === id ? `translateX(${drag.offset}px) scale(1.04)` : undefined, animationDelay: `${position * -65}ms` }}
-        ><Icon size={20} strokeWidth={active === index ? 2.5 : 2} aria-hidden="true" /></button>)}
+          style={{ flex: '0 0 auto', width: 'clamp(74px, calc((100vw - 44px) / 3), 104px)', minWidth: '44px', height: 'auto', minHeight: '44px', borderRadius: '999px', transform: drag?.id === id ? `translateX(${drag.offset}px) scale(1.04)` : undefined, animationDelay: `${position * -65}ms` }}
+        ><span className="flex w-full min-w-0 flex-col items-center justify-center gap-0.5 px-1 py-1"><Icon size={20} strokeWidth={active === index ? 2.5 : 2} aria-hidden="true" /><span dir="auto" className="text-[0.625rem] font-semibold leading-tight [overflow-wrap:anywhere]">{tr(label)}</span></span></button>)}
       </div>
       {editing && <div className="app-nav-tools">
         <button type="button" className="app-nav-icon" title={tr('ترتیب صفحه‌ها')} aria-label={tr('ترتیب صفحه‌ها')} aria-haspopup="dialog" onClick={showOrder}><ListOrdered size={19} aria-hidden="true" /></button>
