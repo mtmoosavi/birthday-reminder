@@ -205,7 +205,7 @@ export function ActivityProgressScreen({ includeHabits, includeTasks }: { includ
                 [activity.habits, trackingCopy('عادت‌های ثبت‌شده')],
                 [activity.tasks, trackingCopy('کارهای انجام‌شده')],
                 [activity.contacts, trackingCopy('تماس‌ها و دیدارهای ثبت‌شده')],
-              ].filter(([amount]) => Number(amount) > 0).map(([amount, label]) => `${digits(amount)} ${label}`).join(' · ')}
+              ].filter(([amount]) => Number(amount) > 0).map(([amount, label]) => `${label} (${digits(amount)})`).join(' · ')}
             </p>
           </li>)}
         </ul>
