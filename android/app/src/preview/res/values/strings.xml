@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">روزنشان Test</string>
+    <string name="title_activity_main">@string/app_name</string>
+    <string name="widget_name">امروز · Today Test</string>
+</resources>

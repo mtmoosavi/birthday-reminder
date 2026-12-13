@@ -44,6 +44,7 @@ def versionCodeFromName = { String name ->
 }
 def resolvedVersionName = envVersionName ?: packageVersion
 def resolvedVersionCode = envVersionCode ? envVersionCode.toInteger() : versionCodeFromName(resolvedVersionName)
+def sideBySide = providers.gradleProperty('sideBySide').getOrElse('false').toBoolean()
 
 android {
     namespace "com.mtmoosavi.birthdayreminder"
@@ -83,7 +84,15 @@ android {
             }
         }
     }
+    if (sideBySide) {
+        sourceSets.debug.res.srcDir 'src/preview/res'
+    }
     buildTypes {
+        debug {
+            if (sideBySide) {
+                applicationIdSuffix '.preview'
+            }
+        }
         release {
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
