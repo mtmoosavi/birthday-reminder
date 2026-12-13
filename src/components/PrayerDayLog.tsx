@@ -15,7 +15,7 @@ export function CountProgress({ value, max, label }: { value: number; max: numbe
     aria-valuemax={max}
     className="h-1.5 overflow-hidden rounded-full bg-rose-100 dark:bg-slate-800"
   >
-    <div className="h-full rounded-full bg-rose-500 motion-safe:transition-[width] motion-safe:duration-[130ms]" style={{ width: `${value / max * 100}%` }} />
+    <div className="h-full rounded-full bg-rose-500 motion-safe:transition-[width] motion-safe:[transition-duration:130ms]" style={{ width: `${value / max * 100}%` }} />
   </div>;
 }
 
@@ -63,7 +63,7 @@ export function PrayerDayLog({ data, date, commit }: { data: PrayerData; date: s
           type="button"
           onClick={() => commit({ date, prayer, previous, status: checked ? undefined : 'done' })}
           aria-pressed={checked}
-          className={`flex min-h-14 min-w-0 flex-col items-center justify-center gap-1 rounded-2xl px-1 py-2 text-xs font-semibold [overflow-wrap:anywhere] motion-safe:transition-colors motion-safe:duration-[130ms] ${checked ? 'bg-emerald-100 text-emerald-900 dark:bg-emerald-950 dark:text-emerald-300' : 'bg-rose-50 text-slate-700 dark:bg-slate-800 dark:text-slate-200'}`}
+          className={`flex min-h-14 min-w-0 flex-col items-center justify-center gap-1 rounded-2xl px-1 py-2 text-xs font-semibold [overflow-wrap:anywhere] motion-safe:transition-colors motion-safe:[transition-duration:130ms] ${checked ? 'bg-emerald-100 text-emerald-900 dark:bg-emerald-950 dark:text-emerald-300' : 'bg-rose-50 text-slate-700 dark:bg-slate-800 dark:text-slate-200'}`}
         >
           {checked ? <Check aria-hidden="true" className="size-4" /> : <MoonStar aria-hidden="true" className="size-4 opacity-70" />}
           {trackingCopy(prayer)}

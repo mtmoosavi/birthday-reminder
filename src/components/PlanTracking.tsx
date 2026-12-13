@@ -122,7 +122,7 @@ function SevenDayStrip({ week }: { week: ReturnType<typeof activityProgress>['we
       aria-label={`${dayLabel(date)} · ${trackingCopy(active ? 'روز فعال' : 'بدون فعالیت ثبت‌شده')}`}
       className="flex min-w-0 flex-col items-center gap-1"
     >
-      <span className={`grid h-5 w-full max-w-8 place-items-center rounded-lg motion-safe:transition-colors motion-safe:duration-[130ms] ${active ? 'bg-rose-600 text-white dark:bg-rose-800 dark:text-rose-50' : 'bg-rose-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300'}`}>
+      <span className={`grid h-5 w-full max-w-8 place-items-center rounded-lg motion-safe:transition-colors motion-safe:[transition-duration:130ms] ${active ? 'bg-rose-600 text-white dark:bg-rose-800 dark:text-rose-50' : 'bg-rose-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300'}`}>
         {active && <Check aria-hidden="true" className="size-3.5" />}
       </span>
       <span aria-hidden="true" className="text-[0.65rem] text-slate-600 dark:text-slate-300">{dayLabel(date, true)}</span>

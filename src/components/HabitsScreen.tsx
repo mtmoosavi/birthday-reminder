@@ -196,7 +196,7 @@ export function HabitsScreen({ onDetail, target }: {
               onPointerCancel={cancelHold}
               className="flex min-h-11 min-w-0 flex-1 items-center gap-3 rounded-xl text-start"
             >
-              <span className={`grid size-10 shrink-0 place-items-center rounded-2xl motion-safe:transition-colors motion-safe:duration-[130ms] ${done ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300' : 'bg-rose-50 text-rose-700 dark:bg-slate-800 dark:text-rose-300'}`}>
+              <span className={`grid size-10 shrink-0 place-items-center rounded-2xl motion-safe:transition-colors motion-safe:[transition-duration:130ms] ${done ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300' : 'bg-rose-50 text-rose-700 dark:bg-slate-800 dark:text-rose-300'}`}>
                 {done ? <Check aria-hidden="true" className="size-5" /> : isWater ? <Droplets aria-hidden="true" className="size-5" /> : <Plus aria-hidden="true" className="size-5" />}
               </span>
               <span className="min-w-0 flex-1">
@@ -222,10 +222,10 @@ export function HabitsScreen({ onDetail, target }: {
       />
       {reminderError && <p role="status" className="mt-4 text-sm text-rose-700 dark:text-rose-300">{reminderError}</p>}
     </PageFrame>
-    {!draft && <button type="button" className={`${fab} end-5 bg-gradient-to-br from-rose-500 to-orange-500`} onClick={create} aria-label={tr('افزودن عادت')}><Plus /></button>}
+    {!draft && <button type="button" className={`${fab} right-5 bg-gradient-to-br from-rose-500 to-orange-500`} onClick={create} aria-label={tr('افزودن عادت')}><Plus /></button>}
     {!draft && water && <button
       type="button"
-      className={`${fab} start-5 bg-gradient-to-br from-sky-400 to-blue-600 shadow-sky-300/50 disabled:opacity-70`}
+      className={`${fab} left-5 bg-gradient-to-br from-sky-400 to-blue-600 shadow-sky-300/50 disabled:opacity-70`}
       aria-label={`${trackingCopy('ثبت یک لیوان آب')} · ${digits(glasses)} ${tr('از')} ${digits(habitGoal(water, today))}`}
       onClick={() => updateCount(water)}
       disabled={glasses >= habitGoal(water, today)}
