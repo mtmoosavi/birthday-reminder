@@ -1,0 +1,627 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>روزنشان · نمونهٔ ناوبری S3</title>
+<style>
+  :root {
+    color-scheme: light;
+    --canvas: #f8eeeb; --bg: #fff8f6; --surface: #fff; --bar: #fffffff2;
+    --ink: #272331; --muted: #665d69; --line: #e9d9d8; --accent: #a31c42;
+    --accent-end: #bd3c26; --tint: #fae8ec; --success: #216047; --success-bg: #e9f5ec;
+    --shadow: #40233424;
+    font: 100% / 1.5 'Vazirmatn', 'Segoe UI', Tahoma, system-ui, sans-serif;
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --canvas: #09101b; --bg: #0e1626; --surface: #17233a; --bar: #17233af2;
+    --ink: #f4f2f6; --muted: #b8becd; --line: #364057; --accent: #ffa0b4;
+    --accent-end: #fb9d77; --tint: #34233a; --success: #a8e6c1; --success-bg: #18372d;
+    --shadow: #03050c66;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; color: var(--ink); background: var(--canvas); }
+  h1, h2, p { margin: 0; }
+  h1 { font-size: 1.65rem; line-height: 1.2; letter-spacing: -.022em; }
+  h2 { font-size: 1.08rem; line-height: 1.35; }
+  button, input, select { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  button, label, p, h1, h2, small, strong, li { overflow-wrap: anywhere; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+  svg { width: 1.2em; height: 1.2em; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .app { max-width: 31rem; min-height: 100vh; min-height: 100dvh; margin-inline: auto; background: var(--bg); box-shadow: 0 0 55px var(--shadow); }
+  .frame { padding: .65rem clamp(.8rem, 4vw, 1.45rem) 8.5rem; }
+  .frame:has(.detail) { padding-bottom: 3rem; }
+  .prototype { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: .1rem .6rem; border-bottom: 1px solid var(--line); margin-bottom: .85rem; }
+  .prototype p, .muted, small, .setting-footer { color: var(--muted); }
+  .prototype p, .prototype button, small, .setting-footer { font-size: .81rem; }
+  .link { min-height: 44px; border: 0; padding: .2rem .32rem; background: transparent; color: var(--accent); font-weight: 700; }
+  .header { display: flex; flex-wrap: wrap; align-items: center; gap: .55rem; margin-bottom: 1.05rem; }
+  .header-title { flex: 1 1 8rem; min-width: 0; }
+  .brand { color: var(--muted); font-size: .83rem; font-weight: 650; margin-bottom: .16rem; }
+  .actions { display: flex; flex-wrap: wrap; gap: .4rem; }
+  .icon-button, .control, .primary, .chip, .tab, .row-button {
+    display: inline-flex; align-items: center; justify-content: center; gap: .42rem; min-height: 44px;
+    border: 1px solid var(--line); background: var(--surface); font-weight: 650;
+  }
+  .icon-button { border-radius: 50%; width: 44px; padding: 0; flex: none; }
+  .control, .primary { border-radius: .85rem; padding: .5rem .76rem; }
+  .primary { border-color: transparent; background: var(--accent); color: #fff; }
+  :root[data-theme="dark"] .primary { color: #2d111d; }
+  [dir="rtl"] .direction { transform: scaleX(-1); }
+  .section-head { display: flex; justify-content: space-between; flex-wrap: wrap; align-items: center; gap: .45rem; margin-bottom: .6rem; }
+  .stack { display: grid; gap: .65rem; }
+  .group { display: flex; flex-wrap: wrap; align-items: stretch; gap: .4rem; margin-bottom: .95rem; }
+  .chip { border-radius: 999px; padding: .38rem .69rem; color: var(--muted); font-size: .88rem; }
+  .chip[aria-pressed="true"] { color: var(--accent); background: var(--tint); border-color: var(--accent); }
+  .surface, .row, .status, .context, .next, .progress { border: 1px solid var(--line); border-radius: 1rem; background: var(--surface); }
+  .surface { padding: .95rem; }
+  .row-button { justify-content: start; flex-wrap: wrap; width: 100%; text-align: start; min-width: 0; border: 0; border-radius: inherit; padding: .62rem .68rem; background: transparent; }
+  .row-button > .direction, .row-end { color: var(--muted); margin-inline-start: auto; }
+  .row-end { font-size: .88rem; font-weight: 650; align-self: center; }
+  .row-text { flex: 1 1 6rem; min-width: 0; }
+  .row-text strong, .row-text small { display: block; }
+  .row-text small { font-weight: 500; margin-top: .12rem; }
+  .type-icon, .next-icon { display: grid; place-items: center; width: 2.1rem; height: 2.1rem; background: var(--tint); color: var(--accent); border-radius: .72rem; flex: none; }
+  .section { margin-top: 1.15rem; }
+  .context { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: .75rem; padding: .75rem .85rem; }
+  .context span { display: block; }
+  .context-title { font-size: 1.08rem; font-weight: 750; }
+  .context .weather { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem; margin-top: .25rem; color: var(--muted); font-size: .85rem; }
+  .clock { direction: ltr; display: grid; gap: .18rem; justify-items: center; }
+  .clock svg { width: 2.7rem; height: 2.7rem; color: var(--accent); }
+  .clock time { font-size: .82rem; font-weight: 700; }
+  .next { width: 100%; display: flex; flex-wrap: wrap; align-items: center; padding: .8rem; gap: .6rem; text-align: start; background: var(--tint); color: var(--accent); }
+  .next-icon { background: var(--surface); }
+  .next strong { font-size: 1.16rem; }
+  .next time { margin-inline-start: auto; font-size: 1.1rem; font-weight: 750; }
+  .next small, .next-group > h2 { color: var(--accent); }
+  .next-group { background: var(--tint); }
+  .next-group > h2 { margin-bottom: .6rem; }
+  .progress { width: 100%; text-align: start; padding: .7rem .8rem; }
+  .progress-title { display: flex; justify-content: space-between; gap: .35rem; align-items: center; font-size: .85rem; font-weight: 700; }
+  .week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: .15rem; text-align: center; margin-top: .5rem; }
+  .week span { display: grid; justify-items: center; gap: .18rem; color: var(--muted); font-size: .7rem; }
+  .week mark { display: grid; place-items: center; border: 1px solid var(--line); border-radius: 50%; width: .9rem; height: .9rem; background: transparent; color: var(--success); }
+  .week mark.done { background: var(--success-bg); border-color: var(--success); }
+  .week mark svg { width: .65rem; height: .65rem; }
+  .status { padding: .6rem .78rem; border-color: transparent; background: var(--success-bg); color: var(--success); margin-bottom: .8rem; }
+  .status:empty { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; border: 0; overflow: hidden; clip-path: inset(50%); }
+  .date-button { width: 100%; justify-content: start; text-align: start; margin-bottom: .9rem; }
+  .date-button .direction { margin-inline-start: auto; }
+  .days { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr)); gap: .55rem; }
+  .day { text-align: start; justify-content: start; }
+  .day[aria-current="date"] { border-color: var(--accent); color: var(--accent); background: var(--tint); }
+  .form { display: grid; gap: .8rem; }
+  .fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr)); gap: .7rem; }
+  .field { display: grid; align-content: start; gap: .32rem; font-weight: 650; min-width: 0; }
+  .field input, .field select { width: 100%; min-width: 0; min-height: 44px; border: 1px solid var(--line); border-radius: .72rem; background: var(--surface); padding: .45rem .62rem; font-weight: 500; }
+  .field[hidden] { display: none; }
+  .form-error { color: var(--accent); }
+  .form-error:empty { display: none; }
+  .form .primary { justify-self: start; }
+  .setting-footer { margin-top: 1rem; text-align: center; }
+  .checkbox-list { padding: 0; margin: 0; list-style: none; }
+  .checkbox-list label { display: flex; align-items: center; gap: .55rem; min-height: 44px; }
+  .checkbox-list li + li { border-top: 1px solid var(--line); }
+  input[type="checkbox"] { accent-color: var(--accent); width: 1.15rem; height: 1.15rem; flex: none; }
+  .floating { position: fixed; z-index: 1; inset-inline: 0; bottom: max(.72rem, env(safe-area-inset-bottom)); display: flex; justify-content: center; padding-inline: .3rem; pointer-events: none; }
+  .nav-bar { width: max-content; max-width: min(100%, 29rem); display: flex; align-items: stretch; gap: .18rem; padding: .2rem; border: 1px solid var(--line); border-radius: 999px; background: var(--bar); box-shadow: 0 6px 22px var(--shadow); backdrop-filter: blur(16px); pointer-events: auto; }
+  .tab { flex: 1 1 auto; flex-wrap: wrap; gap: .3rem; text-align: center; background: transparent; border: 0; border-radius: 999px; padding: .36rem .6rem; font-size: .83rem; line-height: 1.18; color: var(--muted); }
+  .tab[aria-current="page"] { color: #fff; background: linear-gradient(135deg, var(--accent), var(--accent-end)); }
+  :root[data-theme="dark"] .tab[aria-current="page"] { color: #2d111d; }
+  .detail { animation: entrance 180ms ease-out; }
+  @keyframes entrance { from { opacity: .65; transform: translateY(.28rem); } }
+  @media (max-width: 360px) { .tab { padding-inline: .45rem; } }
+  @media (prefers-reduced-motion: reduce) { .detail { animation: none; } }
+</style>
+</head>
+<body>
+<div class="app" id="app"></div>
+<noscript>برای اجرای نمونه، جاوااسکریپت را فعال کنید. Enable JavaScript to use the prototype.</noscript>
+<script>
+'use strict';
+const copy = {
+  brand: ['روزنشان', 'Roozneshan'], prototype: ['نمونهٔ S3 · دادهٔ آزمایشی', 'S3 prototype · sample data'],
+  about: ['راهنمای نمونه', 'About this prototype'],
+  aboutBody: ['از نام‌های ساختگی استفاده کنید. ثبت‌ها تا بازخوانی همین صفحه در حافظه می‌مانند. این نمونه به داده‌های برنامه، اعلان‌ها، خریدها و حساب‌ها دسترسی ندارد.', 'Use fictional names. Changes last until you reload this page. This prototype is isolated from app data, notifications, purchases and accounts.'],
+  aboutDays: ['تاریخ، ساعت، هوا و زمان اذان نمونه‌اند.', 'The date, clock, weather and prayer times are sample values.'],
+  reminders: ['یادآورها', 'Reminders'], today: ['امروز', 'Today'], plan: ['برنامه روزانه', 'Daily plan'], nav: ['بخش‌های برنامه', 'App destinations'],
+  birthdays: ['تولدها', 'Birthdays'], birthday: ['تولد', 'Birthday'], checkin: ['پیگیری', 'Check-in'], personal: ['یادآور شخصی', 'Personal reminder'],
+  add: ['افزودن', 'Add'], type: ['افزودن یادآور', 'Add a reminder'],
+  birthdayDesc: ['یادآوری هر سال در یک تاریخ شمسی', 'A yearly reminder on a Persian date'],
+  checkinDesc: ['تماس، دیدار یا سر زدن به کسی', 'A call, visit or check-in with someone'],
+  personalDesc: ['برای کاری که خودتان می‌خواهید انجام دهید', 'A reminder for something you want to do'],
+  addBirthday: ['افزودن تولد', 'Add birthday'], editBirthday: ['ویرایش تولد', 'Edit birthday'],
+  addCheckin: ['افزودن پیگیری', 'Add check-in'], editCheckin: ['ویرایش پیگیری', 'Edit check-in'],
+  addPersonal: ['افزودن یادآور شخصی', 'Add personal reminder'], editPersonal: ['ویرایش یادآور شخصی', 'Edit personal reminder'],
+  others: ['برای دیگران', 'For others'], all: ['همه', 'All'], self: ['برای خودم', 'For myself'],
+  back: ['بازگشت', 'Back'], settings: ['تنظیمات', 'Settings'], appearance: ['ظاهر و زبان', 'Appearance & language'],
+  language: ['زبان', 'Language'], theme: ['ظاهر', 'Appearance'], light: ['روشن', 'Light'], dark: ['تیره', 'Dark'],
+  title: ['عنوان', 'Title'], name: ['نام', 'Name'], person: ['شخص (اختیاری)', 'Person (optional)'],
+  day: ['روز', 'Day'], month: ['ماه', 'Month'], shamsi: ['تاریخ تولد (شمسی)', 'Birthday date (Persian calendar)'],
+  weekday: ['روز هفته', 'Day of the week'], time: ['ساعت', 'Time'], repeat: ['تکرار', 'Repeat'],
+  weekly: ['هر هفته', 'Weekly'], once: ['یک بار', 'Once'], annual: ['هر سال', 'Yearly'],
+  choose: ['انتخاب کنید', 'Choose'], save: ['ذخیره', 'Save'], edit: ['ویرایش', 'Edit'],
+  savedBirthday: ['تولد ذخیره شد.', 'Birthday saved.'], savedReminder: ['یادآور ذخیره شد.', 'Reminder saved.'],
+  invalidName: ['نام یا عنوان را وارد کنید.', 'Enter a name or title.'],
+  invalidOffset: ['زمان روال باید در همین روز باشد. فاصله را از ۰ تا ۷۰۹ دقیقه وارد کنید.', 'Keep the routine on this date. Enter an offset between 0 and 709 minutes.'],
+  weather: ['تهران · نمونه', 'Tehran · sample'], next: ['اقدام بعدی', 'Next up'], weeklyProgress: ['روند هفتگی', 'Weekly progress'],
+  active: ['فعال', 'Active'], progress: ['روند من', 'My progress'], progressMessage: ['یک فعالیت ثبت‌شده در این هفته', 'One activity logged this week'],
+  allDay: ['تمام‌روز', 'All day'], earlier: ['پیش از این', 'Earlier today'], later: ['ادامهٔ روز', 'Later today'], completed: ['انجام شد', 'Completed'],
+  notebook: ['دفترچه', 'Notebook'], notes: ['یادداشت‌ها', 'Notes'], lists: ['فهرست‌ها', 'Lists'],
+  shopping: ['فهرست خرید', 'Shopping list'], shoppingCount: ['۳ مورد', '3 items'],
+  shoppingItems: [['نان', 'Bread'], ['شیر', 'Milk'], ['سیب', 'Apples']],
+  note: ['یادداشت آخر هفته', 'Weekend note'], noteBody: ['زمان مناسبی برای مرور برنامهٔ هفته و خرید پیدا کنم.', 'Find time to review the week and pick up the groceries.'],
+  dates: ['انتخاب تاریخ', 'Choose a date'], plans: ['برنامهٔ این روز', 'Plan for this day'], emptyPlan: ['برای این روز برنامهٔ دیگری ثبت نشده است.', 'There are no other plans for this day.'],
+  prayer: ['اذان ظهر', 'Noon prayer'], prayerSample: ['زمان نمونه', 'Sample time'], rest: ['استراحت', 'Rest'],
+  routine: ['ویرایش روال روز', 'Edit daily routine'], timing: ['زمان‌بندی', 'Timing'],
+  fixed: ['ساعت مشخص', 'At a set time'], relative: ['بعد از اذان ظهر', 'After noon prayer'], offset: ['چند دقیقه بعد از اذان ظهر', 'Minutes after noon prayer'],
+  minutesAfter: ['دقیقه بعد از اذان ظهر', 'minutes after noon prayer'], scope: ['فقط همین تاریخ', 'This date only'],
+  savedRoutine: ['روال این روز ذخیره شد.', 'Routine saved for this date.'],
+  sara: ['سارا', 'Sara'], callMom: ['تماس با مامان', 'Call Mom'], mom: ['مامان', 'Mom'],
+  medicine: ['یادآوری دارو', 'Take my medicine'], team: ['جلسه تیم', 'Team meeting'], weeklyShopping: ['خرید هفتگی', 'Weekly shopping'],
+  tomorrow: ['مرور برنامهٔ فردا', 'Review tomorrow’s plan']
+};
+const weekdays = [
+  ['شنبه', 'Saturday', 'ش', 'S'], ['یکشنبه', 'Sunday', 'ی', 'S'], ['دوشنبه', 'Monday', 'د', 'M'],
+  ['سه‌شنبه', 'Tuesday', 'س', 'T'], ['چهارشنبه', 'Wednesday', 'چ', 'W'], ['پنجشنبه', 'Thursday', 'پ', 'T'], ['جمعه', 'Friday', 'ج', 'F']
+];
+const months = [
+  ['فروردین', 'Farvardin'], ['اردیبهشت', 'Ordibehesht'], ['خرداد', 'Khordad'], ['تیر', 'Tir'], ['مرداد', 'Mordad'], ['شهریور', 'Shahrivar'],
+  ['مهر', 'Mehr'], ['آبان', 'Aban'], ['آذر', 'Azar'], ['دی', 'Dey'], ['بهمن', 'Bahman'], ['اسفند', 'Esfand']
+];
+const glyphs = {
+  reminders: '<path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/>',
+  today: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4M17 3v4M3 10h18M8 15h2m4 0h2"/>',
+  plan: '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h.01M11 8h5M8 12h.01M11 12h5M8 16h.01M11 16h5"/>',
+  birthday: '<path d="M4 12h16v8H4zM3 16h18M8 9V6M12 9V4M16 9V6"/>',
+  checkin: '<path d="M5 3h4l2 5-2 2c1 2 3 4 5 5l2-2 5 2v4c0 1-1 2-2 2C10 20 4 14 3 5c0-1 1-2 2-2z"/>',
+  personal: '<circle cx="12" cy="8" r="3"/><path d="M6 20v-2a6 6 0 0 1 12 0v2"/>',
+  settings: '<circle cx="12" cy="12" r="3"/><path d="M12 3v2m0 14v2M3 12h2m14 0h2M5.6 5.6 7 7m10 10 1.4 1.4m0-12.8L17 7M7 17l-1.4 1.4"/><circle cx="12" cy="12" r="7"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>', left: '<path d="m12 5-7 7 7 7M5 12h14"/>', chevron: '<path d="m9 18 6-6-6-6"/>',
+  notebook: '<rect x="5" y="3" width="15" height="18" rx="2"/><path d="M3 7h4M3 12h4M3 17h4m4-9h5m-5 4h5"/>',
+  prayer: '<path d="M4 19h16M6 19v-6c0-4 3-6 6-7 3 1 6 3 6 7v6M12 3v3"/>',
+  rest: '<path d="M4 8h14v5a6 6 0 0 1-6 6h-2a6 6 0 0 1-6-6zM18 9h2a2 2 0 0 1 0 4h-2M7 3v2M12 3v2"/>',
+  check: '<path d="m5 12 4 4L19 6"/>',
+  sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19m0-14-1.4 1.4M6.4 17.6 5 19"/>',
+  clock: '<circle cx="12" cy="12" r="10"/><path d="M12 3v1m0 16v1M3 12h1m16 0h1M7 12h5l-1-4"/>',
+  edit: '<path d="m14 5 5 5M5 15l-1 5 5-1L20 8a2 2 0 0 0-4-4z"/>'
+};
+
+const app = document.querySelector('#app');
+const params = new URLSearchParams(location.search);
+const preferences = { language: params.get('lang') === 'en' ? 'en' : 'fa', theme: params.get('theme') === 'dark' ? 'dark' : 'light' };
+const restToday = { title: '', timing: 'relative', offset: 20, time: '12:30' };
+const plans = new Map([[0, restToday], [6, { ...restToday }], [13, { ...restToday }]]);
+const reminders = [
+  { id: 'sara', kind: 'birthday', nameKey: 'sara', month: 9, day: 14 },
+  { id: 'mom', kind: 'checkin', nameKey: 'callMom', personKey: 'mom', weekday: 0, time: '12:00', repeat: 'once' },
+  { id: 'medicine', kind: 'personal', nameKey: 'medicine', weekday: 1, time: '09:00', repeat: 'weekly' }
+];
+const shoppingDone = new Set();
+const destinations = ['reminders', 'today', 'plan'];
+let filter = 'all';
+let collection = 'lists';
+let date = 0;
+let nextReminderId = 0;
+let message = '';
+let route = { id: 0, view: 'reminders', parent: null, scroll: 0, focus: '' };
+let nextRouteId = 0;
+let historyAvailable = true;
+let waitingForBack = false;
+const routes = new Map([[route.id, route]]);
+const historySession = Math.random().toString(36).slice(2);
+
+const locale = () => preferences.language === 'fa' ? 0 : 1;
+const t = key => copy[key][locale()];
+const dayName = (day, abbreviation = false) => weekdays[Number(day)][locale() + (abbreviation ? 2 : 0)];
+const monthName = month => months[Number(month) - 1][locale()];
+const digits = value => locale() === 0 ? String(value).replace(/[0-9]/g, digit => '۰۱۲۳۴۵۶۷۸۹'[digit]) : String(value);
+const latin = value => String(value).replace(/[۰-۹٠-٩]/g, digit => String(digit.charCodeAt(0) & 15));
+const escape = value => String(value).replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
+const icon = (name, css = '') => `<svg class="${css}" viewBox="0 0 24 24" aria-hidden="true">${glyphs[name]}</svg>`;
+const titleOf = item => item.nameKey ? t(item.nameKey) : item.name;
+const personOf = item => item.personKey ? t(item.personKey) : item.person || '';
+const timeOf = time => `<bdi dir="ltr">${digits(time)}</bdi>`;
+const dateOf = offset => `${dayName(offset % 7)}${locale() === 0 ? ' ' : ', '}${digits(14 + offset)} ${monthName(9)}`;
+const birthdayDate = (day, month) => `${digits(day)} ${monthName(month)}`;
+const minutesClock = value => `${String(Math.floor(value / 60)).padStart(2, '0')}:${String(value % 60).padStart(2, '0')}`;
+const routineTime = item => item.timing === 'relative' ? minutesClock(12 * 60 + 10 + item.offset) : item.time;
+const reminderSummary = item => item.kind === 'birthday' ? `${birthdayDate(item.day, item.month)} · ${t('annual')}`
+  : [personOf(item), t(item.repeat), dayName(item.weekday), digits(item.time)].filter(Boolean).join(' · ');
+const reminderById = id => reminders.find(item => item.id === id);
+
+try { history.replaceState({ s3: route.id, session: historySession }, ''); } catch { historyAvailable = false; }
+if (historyAvailable) history.scrollRestoration = 'manual';
+
+function rememberView() {
+  route.scroll = window.scrollY;
+  route.focus = document.activeElement?.id || '';
+}
+
+function open(view, params = {}) {
+  rememberView();
+  message = '';
+  const target = { id: ++nextRouteId, view, parent: route, scroll: 0, focus: '', ...params };
+  routes.set(target.id, target);
+  if (historyAvailable) {
+    try { history.pushState({ s3: target.id, session: historySession }, ''); }
+    catch { historyAvailable = false; }
+  }
+  route = target;
+  render(true);
+}
+
+function goBack(distance = 1) {
+  if (!route.parent || waitingForBack) return;
+  if (historyAvailable) {
+    waitingForBack = true;
+    history.go(-distance);
+    return;
+  }
+  while (distance-- && route.parent) route = route.parent;
+  render(true);
+}
+
+window.addEventListener('popstate', event => {
+  if (event.state?.session !== historySession) return;
+  const target = routes.get(event.state?.s3);
+  if (!target) return;
+  if (!waitingForBack) message = '';
+  waitingForBack = false;
+  route = target;
+  render(true);
+});
+
+document.addEventListener('keydown', event => {
+  if (event.key === 'Escape' && route.parent && !event.defaultPrevented) {
+    event.preventDefault();
+    message = '';
+    goBack();
+  }
+});
+
+function selectDestination(view) {
+  if (route.view === view) return;
+  route = { id: route.id, view, parent: null, scroll: 0, focus: '' };
+  routes.set(route.id, route);
+  message = '';
+  render(true);
+}
+
+function action(label, eventName, glyph, appearance = 'control') {
+  return `<button type="button" id="${eventName}" class="${appearance}" data-action="${eventName}">${icon(glyph)}${t(label)}</button>`;
+}
+
+function row({ id, glyph, title, subtitle = '', time = '', actionName = '', source = false }) {
+  const info = `${subtitle ? `<small>${escape(subtitle)}</small>` : ''}`;
+  const tail = time ? `<span class="row-end">${timeOf(time)}</span>` : actionName ? icon('chevron', 'direction') : '';
+  const contents = `<span class="type-icon">${icon(glyph)}</span><span class="row-text"><strong><bdi>${escape(title)}</bdi></strong>${info}</span>${tail}`;
+  const node = actionName
+    ? `<button type="button" id="row-${id}" class="row-button" data-action="${actionName}" data-value="${id}">${contents}</button>`
+    : `<div class="row-button">${contents}</div>`;
+  return `<div class="row"${source ? ` data-source-id="${id}"` : ''}>${node}</div>`;
+}
+
+function segment(key, pressed, eventName) {
+  return `<button type="button" id="${eventName}-${key}" class="chip" data-action="${eventName}" data-value="${key}" aria-pressed="${pressed}">${t(key)}</button>`;
+}
+
+function header(title, actions = '') {
+  const iconButton = (key, glyph, css = '') => `<button type="button" id="${key}" class="icon-button" data-action="${key}" aria-label="${t(key)}">${icon(glyph, css)}</button>`;
+  const back = route.parent ? iconButton('back', 'left', 'direction') : '';
+  const settings = route.parent ? '' : iconButton('settings', 'settings');
+  return `<header class="header">${back}<div class="header-title">${route.parent ? '' : `<p class="brand">${t('brand')}</p>`}<h1 id="page-title" tabindex="-1">${escape(title)}</h1></div>${actions || settings ? `<div class="actions">${actions}${settings}</div>` : ''}</header>`;
+}
+
+function navigation() {
+  if (route.parent) return '';
+  return `<nav class="floating" aria-label="${t('nav')}"><div class="nav-bar">${destinations.map(view => `<button type="button" id="nav-${view}" class="tab" data-action="destination" data-value="${view}" ${route.view === view ? 'aria-current="page"' : ''}>${icon(view)}<span>${t(view)}</span></button>`).join('')}</div></nav>`;
+}
+
+function reminderRow(item) {
+  return row({ id: item.id, glyph: item.kind, title: titleOf(item), subtitle: reminderSummary(item), actionName: 'reminder', source: true });
+}
+
+function remindersView() {
+  const birthdayRows = reminders.filter(item => item.kind === 'birthday');
+  const otherRows = reminders.filter(item => item.kind !== 'birthday' && (filter === 'all' || (filter === 'self') === (item.kind === 'personal')));
+  return `${header(t('reminders'))}<div class="group" role="group" aria-label="${t('reminders')}">${['all', 'self', 'others'].map(key => segment(key, key === filter, 'filter')).join('')}</div>
+    <div class="section-head"><h2>${t(filter === 'self' ? 'self' : 'birthdays')}</h2>${action('add', 'add', 'plus', 'primary')}</div>
+    ${filter === 'self' ? '' : `<div class="stack">${birthdayRows.map(reminderRow).join('')}</div>`}
+    <section class="${filter === 'self' ? '' : 'section'}">${filter === 'self' ? '' : `<div class="section-head"><h2>${t('checkin')}${filter === 'all' ? ` · ${t('personal')}` : ''}</h2></div>`}<div class="stack">${otherRows.map(reminderRow).join('')}</div></section>`;
+}
+
+function typeView() {
+  return `${header(t('type'))}<div class="stack">${['birthday', 'checkin', 'personal'].map(kind => row({ id: kind, glyph: kind, title: t(kind), subtitle: t(`${kind}Desc`), actionName: 'new-reminder' })).join('')}</div>`;
+}
+
+function field(id, label, control, hidden = false) {
+  return `<label class="field" for="${id}"${hidden ? ' hidden' : ''}><span>${t(label)}</span>${control}</label>`;
+}
+
+function options(values, selected, labelFor, placeholder = false) {
+  return `${placeholder ? `<option value="" disabled${selected === '' ? ' selected' : ''}>${t('choose')}</option>` : ''}${values.map(value => `<option value="${value}"${String(value) === String(selected) ? ' selected' : ''}>${escape(labelFor(value))}</option>`).join('')}`;
+}
+
+function birthdayDayOptions(month, day) {
+  const max = month && Number(month) > 6 ? 30 : 31;
+  return options(Array.from({ length: max }, (_, index) => index + 1), day <= max && day !== undefined ? day : '', digits, true);
+}
+
+function reminderForm() {
+  const item = reminderById(route.sourceId);
+  const { kind } = route;
+  const titleKey = `${item ? 'edit' : 'add'}${kind[0].toUpperCase()}${kind.slice(1)}`;
+  const name = field('name', kind === 'birthday' ? 'name' : 'title', `<input id="name" name="name" dir="auto" maxlength="90" value="${escape(item ? titleOf(item) : '')}" required>`);
+  const person = kind === 'checkin' ? field('person', 'person', `<input id="person" name="person" dir="auto" maxlength="70" value="${escape(item ? personOf(item) : '')}">`) : '';
+  const birthdayFields = `<h2>${t('shamsi')}</h2><div class="fields">${field('month', 'month', `<select id="month" name="month" required>${options(months.map((_, index) => index + 1), item?.month || '', monthName, true)}</select>`)}${field('day', 'day', `<select id="day" name="day" required>${birthdayDayOptions(item?.month, item?.day)}</select>`)}</div>`;
+  const reminderFields = `<div class="fields">${field('weekday', 'weekday', `<select id="weekday" name="weekday">${options(weekdays.map((_, index) => index), item?.weekday ?? 0, day => dayName(day))}</select>`)}${field('reminder-time', 'time', `<input id="reminder-time" name="time" type="time" required value="${item?.time || '12:00'}">`)}</div>${field('repeat', 'repeat', `<select id="repeat" name="repeat">${options(['once', 'weekly'], item?.repeat ?? (kind === 'checkin' ? 'weekly' : 'once'), t)}</select>`)}`;
+  return `${header(t(titleKey))}<form id="reminder-form" class="surface form">${name}${person}${kind === 'birthday' ? birthdayFields : reminderFields}${formEnd()}</form>`;
+}
+
+function formEnd() {
+  return `<p id="form-error" class="form-error" role="alert"></p><button type="submit" class="primary">${t('save')}</button>`;
+}
+
+function reminderDetails() {
+  const item = reminderById(route.sourceId);
+  return `${header(titleOf(item), action('edit', 'edit-reminder', 'edit'))}<div class="surface stack" data-source-id="${item.id}"><h2>${t(item.kind)}</h2><p>${escape(reminderSummary(item))}</p><small>${t('reminders')}</small></div>`;
+}
+
+function weekStrip() {
+  return `<button type="button" id="progress" class="progress" data-action="progress"><span class="progress-title">${t('weeklyProgress')}${icon('chevron', 'direction')}</span><span class="week">${weekdays.map((_, index) => `<span aria-label="${dayName(index)}${index === 0 ? ` · ${t('active')}` : ''}">${dayName(index, true)}<mark class="${index === 0 ? 'done' : ''}">${index === 0 ? icon('check') : ''}</mark></span>`).join('')}</span></button>`;
+}
+
+function prayerEntry(offset) {
+  return { id: `prayer-${offset}`, glyph: 'prayer', title: t('prayer'), subtitle: t('prayerSample'), time: '12:10', actionName: 'prayer' };
+}
+
+function routineEntry(offset) {
+  const item = plans.get(offset);
+  if (!item) return null;
+  const subtitle = item.timing === 'relative' ? `${digits(item.offset)} ${t('minutesAfter')}` : t('fixed');
+  return { id: `routine-${offset}`, glyph: 'rest', title: item.title || t('rest'), subtitle, time: routineTime(item), actionName: offset === 0 ? 'sample-routine' : 'routine' };
+}
+
+function todayView() {
+  const birthdays = reminders.filter(item => item.kind === 'birthday' && item.month === 9 && item.day === 14);
+  const timed = [
+    ...reminders.filter(item => item.kind !== 'birthday' && item.weekday === 0).map(item => ({
+      id: item.id, glyph: item.kind, title: titleOf(item), time: item.time, actionName: 'reminder', source: true
+    })),
+    prayerEntry(0), routineEntry(0),
+    { id: 'team', glyph: 'today', title: t('team'), time: '15:00' },
+    { id: 'weekly-shopping', glyph: 'plan', title: t('weeklyShopping'), time: '15:00' }
+  ].sort((before, after) => before.time.localeCompare(after.time));
+  const nextTime = timed.find(item => item.time >= '11:45').time;
+  const next = timed.filter(item => item.time === nextTime);
+  const main = next[0];
+  const nextCard = next.length === 1 && main.actionName
+    ? `<button type="button" id="next" class="next" data-action="${main.actionName}" data-value="${main.id}" data-source-id="${main.id}"><span class="next-icon">${icon(main.glyph)}</span><span class="row-text"><small>${t('next')}</small><strong><bdi>${escape(main.title)}</bdi></strong></span><time datetime="${main.time}">${timeOf(main.time)}</time></button>`
+    : `<section class="surface next-group"><h2>${t('next')}</h2><div class="stack">${next.map(row).join('')}</div></section>`;
+  const earlier = timed.filter(item => item.time < '11:45');
+  const later = timed.filter(item => item.time > nextTime);
+  return `${header(t('today'), action('add', 'add', 'plus'))}<div class="stack"><div class="context"><div><span class="context-title">${dateOf(0)}</span><span class="weather">${icon('sun')} ${t('weather')} <bdi dir="ltr">${digits(12)}°C</bdi></span></div><div class="clock">${icon('clock')}<time datetime="11:45">${timeOf('11:45')}</time></div></div>
+  ${nextCard}${weekStrip()}</div>
+  ${birthdays.length ? `<section class="section"><div class="section-head"><h2>${t('allDay')}</h2></div><div class="stack">${birthdays.map(item => row({ id: item.id, glyph: item.kind, title: titleOf(item), subtitle: t('birthday'), actionName: 'reminder', source: true })).join('')}</div></section>` : ''}
+  <section class="section"><div class="section-head"><h2>${t('later')}</h2></div><div class="stack">${later.map(row).join('')}</div></section>
+  ${earlier.length ? `<section class="section"><div class="section-head"><h2>${t('earlier')}</h2></div><div class="stack">${earlier.map(row).join('')}</div></section>` : ''}
+  <section class="section"><div class="section-head"><h2>${t('completed')}</h2></div>${row({ id: 'tomorrow', glyph: 'check', title: t('tomorrow') })}</section>`;
+}
+
+function planView() {
+  const routine = routineEntry(date);
+  const entries = [prayerEntry(date), ...(routine ? [routine] : [])].sort((before, after) => before.time.localeCompare(after.time));
+  return `${header(t('plan'), action('notebook', 'notebook', 'notebook'))}<button type="button" id="dates" class="control date-button" data-action="dates">${icon('today')} ${dateOf(date)} ${icon('chevron', 'direction')}</button>
+    <section><div class="section-head"><h2>${t('plans')}</h2></div><div class="stack">${entries.map(row).join('')}${routine ? '' : `<p class="surface muted">${t('emptyPlan')}</p>`}</div></section>`;
+}
+
+function datesView() {
+  return `${header(t('dates'))}<div class="days">${Array.from({ length: 14 }, (_, offset) => `<button type="button" id="date-${offset}" class="control day" data-action="select-date" data-value="${offset}" ${offset === date ? 'aria-current="date"' : ''}>${dateOf(offset)}</button>`).join('')}</div>`;
+}
+
+function routineView() {
+  const item = plans.get(route.date);
+  const relative = item.timing === 'relative';
+  return `${header(t('routine'))}<form id="routine-form" class="surface form"><div><h2>${dateOf(route.date)}</h2><p class="muted">${t('scope')}</p></div>
+  ${field('routine-title', 'title', `<input id="routine-title" name="title" dir="auto" maxlength="90" value="${escape(item.title || t('rest'))}" required>`)}
+  ${field('timing', 'timing', `<select id="timing" name="timing">${options(['relative', 'fixed'], item.timing, t)}</select>`)}
+  ${field('offset', 'offset', `<input id="offset" name="offset" type="text" inputmode="numeric" maxlength="3" value="${digits(item.offset)}" pattern="[0-9۰-۹٠-٩]{1,3}"${relative ? ' required' : ' disabled'}>`, !relative)}
+  ${field('routine-time', 'time', `<input id="routine-time" name="time" type="time" value="${routineTime(item)}"${relative ? ' disabled' : ' required'}>`, relative)}
+  ${formEnd()}</form>`;
+}
+
+function notebookView() {
+  const item = collection === 'lists'
+    ? row({ id: 'shopping', glyph: 'plan', title: t('shopping'), subtitle: t('shoppingCount'), actionName: 'shopping' })
+    : row({ id: 'note', glyph: 'notebook', title: t('note'), actionName: 'note' });
+  return `${header(t('notebook'))}<div class="group" role="group" aria-label="${t('notebook')}">${['lists', 'notes'].map(key => segment(key, collection === key, 'collection')).join('')}</div>${item}`;
+}
+
+function shoppingView() {
+  return `${header(t('shopping'))}<div class="surface"><ul class="checkbox-list">${copy.shoppingItems.map((label, index) => `<li><label><input type="checkbox" data-shopping-item="${index}" ${shoppingDone.has(index) ? 'checked' : ''}><span>${label[locale()]}</span></label></li>`).join('')}</ul></div>`;
+}
+
+function settingsView() {
+  return `${header(t('settings'))}${row({ id: 'appearance', glyph: 'settings', title: t('appearance'), subtitle: `${locale() ? 'English' : 'فارسی'} · ${t(preferences.theme)}`, actionName: 'appearance' })}<p class="setting-footer">${t('prototype')}</p>`;
+}
+
+function appearanceView() {
+  return `${header(t('appearance'))}<div class="surface form">${field('language', 'language', `<select id="language">${options(['fa', 'en'], preferences.language, value => value === 'fa' ? 'فارسی' : 'English')}</select>`)}${field('theme', 'theme', `<select id="theme">${options(['light', 'dark'], preferences.theme, t)}</select>`)}</div>`;
+}
+
+const simpleView = (title, content) => `${header(title)}<div class="surface stack">${content}</div>`;
+const views = {
+  reminders: remindersView, today: todayView, plan: planView, types: typeView, reminderForm, reminderDetails, dates: datesView, routine: routineView,
+  notebook: notebookView, shopping: shoppingView, note: () => simpleView(t('note'), `<p>${t('noteBody')}</p>`),
+  prayer: () => simpleView(t('prayer'), `<p>${dateOf(route.date)} · ${timeOf('12:10')}</p><p class="muted">${t('prayerSample')}</p>`),
+  sampleRoutine: () => simpleView(t('rest'), `<p>${dateOf(0)} · ${timeOf(routineTime(restToday))}</p><p class="muted">${t('plan')}</p>`),
+  progress: () => simpleView(t('progress'), `<p>${t('progressMessage')}</p><p>${dateOf(0)} · ${t('completed')}</p>`),
+  settings: settingsView, appearance: appearanceView,
+  about: () => simpleView(t('about'), `<p>${t('aboutBody')}</p><p>${t('aboutDays')}</p>`)
+};
+
+function render(restoreFocus = false) {
+  document.documentElement.lang = preferences.language;
+  document.documentElement.dir = locale() === 0 ? 'rtl' : 'ltr';
+  document.documentElement.dataset.theme = preferences.theme;
+  document.title = `${t('brand')} · ${t('prototype')}`;
+  app.innerHTML = `<div class="frame"><div class="prototype"><p>${t('prototype')}</p><button type="button" id="about" class="link" data-action="about">${t('about')}</button></div><div class="status" role="status" aria-live="polite" aria-atomic="true"></div><main ${route.parent ? 'class="detail"' : ''}>${views[route.view]()}</main></div>${navigation()}`;
+  for (const [id, value] of Object.entries(route.draft || {})) {
+    const input = document.getElementById(id);
+    if (input && id !== 'day') input.value = value;
+  }
+  if (route.draft) {
+    const month = document.getElementById('month');
+    if (month) {
+      const day = document.getElementById('day');
+      day.innerHTML = birthdayDayOptions(month.value, route.draft.day ?? day.value);
+    }
+    const timing = document.getElementById('timing');
+    if (timing) showRoutineTiming(timing.value);
+  }
+  if (message) {
+    const status = app.querySelector('.status');
+    const content = t(message);
+    requestAnimationFrame(() => { status.textContent = content; });
+  }
+  if (restoreFocus) {
+    (document.getElementById(route.focus) || document.querySelector('#page-title')).focus({ preventScroll: true });
+    window.scrollTo(0, route.scroll);
+  }
+}
+
+app.addEventListener('click', event => {
+  const button = event.target.closest('button[data-action]');
+  if (!button || waitingForBack) return;
+  const { action: name, value } = button.dataset;
+  switch (name) {
+    case 'about': if (route.view !== 'about') open('about'); break;
+    case 'destination': selectDestination(value); break;
+    case 'back': message = ''; goBack(); break;
+    case 'filter': filter = value; message = ''; rememberView(); render(true); break;
+    case 'add': open('types'); break;
+    case 'new-reminder': open('reminderForm', { kind: value }); break;
+    case 'reminder': open('reminderDetails', { sourceId: value }); break;
+    case 'edit-reminder': {
+      const item = reminderById(route.sourceId);
+      open('reminderForm', { kind: item.kind, sourceId: item.id });
+      break;
+    }
+    case 'settings': case 'appearance': case 'notebook': case 'shopping': case 'note': case 'progress': case 'dates': open(name); break;
+    case 'collection': collection = value; rememberView(); render(true); break;
+    case 'select-date': date = Number(value); message = ''; goBack(); break;
+    case 'routine': case 'prayer': open(name, { date: Number(value.split('-')[1]) }); break;
+    case 'sample-routine': open('sampleRoutine'); break;
+  }
+});
+
+app.addEventListener('input', event => {
+  const input = event.target;
+  if (!input.form || !input.name) return;
+  route.draft ??= {};
+  route.draft[input.id] = input.value;
+});
+
+function showRoutineTiming(timing) {
+  const relative = timing === 'relative';
+  for (const [id, available] of [['offset', relative], ['routine-time', !relative]]) {
+    const input = document.getElementById(id);
+    input.disabled = !available;
+    input.required = available;
+    input.closest('label').hidden = !available;
+  }
+}
+
+app.addEventListener('change', event => {
+  const control = event.target;
+  if (control.id === 'language' || control.id === 'theme') {
+    preferences[control.id] = control.value;
+    rememberView();
+    render(true);
+  }
+  if (control.id === 'month') {
+    const day = document.querySelector('#day');
+    day.innerHTML = birthdayDayOptions(control.value, day.value);
+    if (route.draft) route.draft.day = day.value;
+  }
+  if (control.id === 'timing') showRoutineTiming(control.value);
+  if (control.dataset.shoppingItem !== undefined) {
+    const item = Number(control.dataset.shoppingItem);
+    if (control.checked) shoppingDone.add(item);
+    else shoppingDone.delete(item);
+  }
+});
+
+function readTitle(data, key, id) {
+  const value = data.get(key)?.trim();
+  if (!value) {
+    document.querySelector('#form-error').textContent = t('invalidName');
+    document.getElementById(id).focus();
+  }
+  return value;
+}
+
+function saveReminder(data) {
+  const name = readTitle(data, 'name', 'name');
+  if (!name) return;
+  const original = reminderById(route.sourceId);
+  const item = { id: original?.id || `reminder-${++nextReminderId}`, kind: route.kind, name };
+  if (original?.nameKey && name === titleOf(original)) item.nameKey = original.nameKey;
+  if (item.kind === 'birthday') {
+    item.month = Number(data.get('month'));
+    item.day = Number(data.get('day'));
+    message = 'savedBirthday';
+  } else {
+    item.weekday = Number(data.get('weekday'));
+    item.time = data.get('time');
+    item.repeat = data.get('repeat');
+    item.person = data.get('person')?.trim() || '';
+    if (original?.personKey && item.person === personOf(original)) item.personKey = original.personKey;
+    message = 'savedReminder';
+  }
+  if (original) reminders.splice(reminders.indexOf(original), 1, item);
+  else reminders.push(item);
+  if (!original && route.parent.parent.view === 'reminders') filter = 'all';
+  delete route.draft;
+  goBack(original ? 1 : 2);
+}
+
+function saveRoutine(data) {
+  const title = readTitle(data, 'title', 'routine-title');
+  if (!title) return;
+  const original = plans.get(route.date);
+  const timing = data.get('timing');
+  const offset = timing === 'relative' ? Number(latin(data.get('offset'))) : original.offset;
+  if (offset > 709) {
+    document.querySelector('#form-error').textContent = t('invalidOffset');
+    document.getElementById('offset').focus();
+    return;
+  }
+  plans.set(route.date, {
+    title: original.title || title !== t('rest') ? title : '',
+    timing,
+    offset,
+    time: timing === 'fixed' ? data.get('time') : original.time
+  });
+  message = 'savedRoutine';
+  delete route.draft;
+  goBack();
+}
+
+app.addEventListener('submit', event => {
+  event.preventDefault();
+  if (waitingForBack) return;
+  const data = new FormData(event.target);
+  if (event.target.id === 'reminder-form') saveReminder(data);
+  if (event.target.id === 'routine-form') saveRoutine(data);
+});
+
+render();
+</script>
+</body>
+</html>
