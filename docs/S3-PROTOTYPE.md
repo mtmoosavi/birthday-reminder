@@ -37,3 +37,9 @@ Verify upgraded records through a v1 backup and an installed upgrade with repres
 ## Control ownership
 
 Birthday and call editing belong to their records. Friday's one-date edit belongs to Daily plan. Notebook is the collection entry for Notes and Lists. App-wide controls belong in Settings: Store in Manage data, reminder defaults and sound in Reminders & notifications, future prayer city and prayer-block visibility in Today & widget. Back from a category returns to the Settings list, then to the originating surface. [Product handoff](SOL_RELEASE_HANDOFF.md)
+
+## App visual review, December 14, 2026
+
+The running app was reviewed at 360 × 780 with the same fictional day, 11:45 clock, a noon call, and a 13:30 break. [Persian, light](../visual-review/s3-today-fa.png) and [English, dark](../visual-review/s3-today-en.png) show the actual Today screen; the sample records are browser fixtures. The clock's labeled expand control was exercised in both languages with reduced motion in English. There was no page-wide horizontal overflow in the 360 px captures or at 200% root text. The review does not establish device gesture, keyboard inset, purchase, migration or notification behavior.
+
+D1's paid offer and pricing decision and the human pilot remain open. No phone was connected during this review; Android system Back, cutout, keyboard and real-device touch behavior still need physical verification.
