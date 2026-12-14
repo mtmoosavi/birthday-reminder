@@ -324,3 +324,14 @@ html, body, * { scrollbar-width: none !important; -ms-overflow-style: none; }
 .dark .today-dial-handle, .dark .today-next-label, .dark .today-next time { color: rgb(var(--rose-300, 253 164 175)); }
 .dark .today-next { background: #241b2a; border-color: rgb(var(--rose-400, 251 113 133) / .3); }
 @media (prefers-reduced-motion: reduce) { .today-clock { transition: none; } }
+
+/* Shared, theme-aware feedback on screens and detail layers. */
+.app-page-heading-icon { box-shadow: 0 3px 10px rgb(var(--rose-500, 244 63 94) / .18), inset 0 1px 0 rgb(255 255 255 / .22); }
+:where(main, .app-detail-layer) :where(button, a, input, select, textarea, summary):focus-visible { outline: 2px solid rgb(var(--rose-600, 225 29 72)); outline-offset: 2px; }
+.dark :where(main, .app-detail-layer) :where(button, a, input, select, textarea, summary):focus-visible { outline-color: rgb(var(--rose-300, 253 164 175)); }
+:where(main, .app-detail-layer) button:not(:disabled):active { filter: brightness(.94); }
+.dark :where(main, .app-detail-layer) button:not(:disabled):active { filter: brightness(1.14); }
+@media (prefers-reduced-motion: no-preference) {
+  .app-page-heading-icon { transition: box-shadow 180ms ease; }
+  :where(main, .app-detail-layer) button { transition: filter 120ms ease; }
+}
